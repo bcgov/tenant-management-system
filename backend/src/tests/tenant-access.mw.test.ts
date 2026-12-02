@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
 import { checkTenantAccess } from '../common/tenant-access.mw'
 import { tenantRepository } from '../repositories/tenant.repository'
+import { config } from '../services/config.service'
+import logger from '../common/logger'
 
 jest.mock('../repositories/tenant.repository')
 jest.mock('../common/db.connection', () => ({
@@ -123,6 +125,121 @@ describe('checkTenantAccess', () => {
 
     expect(next).toHaveBeenCalledWith(expect.any(Error))
     expect(res.status).not.toHaveBeenCalled()
+  })
+
+  describe('when an operations admin uses a tenant they are not a member of', () => {
+    const TMS_AUDIENCE = 'tms-audience'
+    const originalAudience = config.oidc.tmsAudience
+    const ownerRoles = ['TMS.TENANT_OWNER']
+    let warn: jest.SpyInstance
+
+    const opsAdminRequest = (overrides: Record<string, unknown> = {}) =>
+      ({
+        method: 'POST',
+        route: { path: '/v1/tenants/:tenantId/groups' },
+        params: { tenantId: 'tenant-1' },
+        idpType: 'idir',
+        decodedJwt: {
+          aud: TMS_AUDIENCE,
+          idir_user_guid: 'ops-1',
+          display_name: 'Ops Admin',
+          client_roles: ['TMS.OPERATIONS_ADMIN'],
+        },
+        ...overrides,
+      }) as unknown as Request
+
+    beforeEach(() => {
+      config.oidc.tmsAudience = TMS_AUDIENCE
+      warn = jest.spyOn(logger, 'warn').mockImplementation(() => undefined)
+      mockRepository.checkUserTenantAccess.mockResolvedValue(false)
+      mockRepository.checkIfTenantExists.mockResolvedValue(true)
+    })
+
+    afterEach(() => {
+      config.oidc.tmsAudience = originalAudience
+      warn.mockRestore()
+    })
+
+    it('allows the request and writes an ops admin override log line', async () => {
+      await checkTenantAccess(ownerRoles)(opsAdminRequest(), res, next)
+
+      expect(next).toHaveBeenCalledWith()
+      expect(res.status).not.toHaveBeenCalled()
+      expect(mockRepository.checkIfTenantExists).toHaveBeenCalledWith(
+        'tenant-1',
+      )
+      expect(warn).toHaveBeenCalledWith('Ops admin override', {
+        ssoUserId: 'ops-1',
+        name: 'Ops Admin',
+        tenantId: 'tenant-1',
+        method: 'POST',
+        route: '/v1/tenants/:tenantId/groups',
+      })
+    })
+
+    it('does not use the override when the operations admin is a member with the right role', async () => {
+      mockRepository.checkUserTenantAccess.mockResolvedValue(true)
+
+      await checkTenantAccess(ownerRoles)(opsAdminRequest(), res, next)
+
+      expect(next).toHaveBeenCalledWith()
+      expect(mockRepository.checkIfTenantExists).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('denies the request when the tenant does not exist', async () => {
+      mockRepository.checkIfTenantExists.mockResolvedValue(false)
+
+      await checkTenantAccess(ownerRoles)(opsAdminRequest(), res, next)
+
+      expect(res.status).toHaveBeenCalledWith(403)
+      expect(next).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      [
+        'the token is for another service',
+        {
+          decodedJwt: {
+            aud: 'chefs-client',
+            idir_user_guid: 'ops-1',
+            client_roles: ['TMS.OPERATIONS_ADMIN'],
+          },
+        },
+      ],
+      [
+        'the user does not have the operations admin role',
+        {
+          decodedJwt: {
+            aud: TMS_AUDIENCE,
+            idir_user_guid: 'user-1',
+            client_roles: [],
+          },
+        },
+      ],
+      ['the user is not an IDIR user', { idpType: 'bceidbusiness' }],
+      ['the call comes from a connected service', { isHeadlessAccess: true }],
+    ])('denies the request when %s', async (_reason, overrides) => {
+      await checkTenantAccess(ownerRoles)(opsAdminRequest(overrides), res, next)
+
+      expect(res.status).toHaveBeenCalledWith(403)
+      expect(next).not.toHaveBeenCalled()
+      expect(mockRepository.checkIfTenantExists).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+    })
+
+    it('denies a service account even when no role is needed', async () => {
+      await checkTenantAccess(ownerRoles)(
+        opsAdminRequest({ isServiceAccountAccess: true }),
+        res,
+        next,
+      )
+
+      expect(res.status).toHaveBeenCalledWith(403)
+      expect(mockRepository.checkUserTenantAccess).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalled()
+    })
   })
 
   describe('when a connected service calls a headless route', () => {
