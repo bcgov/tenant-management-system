@@ -79,6 +79,11 @@ backend:
     maxReplicas: 7
     #-- the target cpu utilization percentage, is from request cpu and NOT LIMIT CPU.
     targetCPUUtilizationPercentage: 80
+  #-- resources specific to the backend.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 50Mi
   #-- vault, for injecting secrets from vault. it is optional and is an object. it creates an initContainer which reads from vault and app container can source those secrets. for referring to a working example with vault follow this link: https://github.com/bcgov/onroutebc/blob/main/charts/onroutebc/values.yaml#L171-L186
   vault:
     #-- enable or disable vault.
@@ -127,6 +132,11 @@ frontend:
   replicaCount: 1
   # -- the deployment strategy, can be "Recreate" or "RollingUpdate"
   deploymentStrategy: Recreate
+  #-- resources specific to the frontend.
+  resources:
+    requests:
+      cpu: 5m
+      memory: 50Mi
 
   #-- autoscaling for the component. it is optional and is an object.
   autoscaling:

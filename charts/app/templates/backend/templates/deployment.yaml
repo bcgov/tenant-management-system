@@ -151,13 +151,11 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 30
             timeoutSeconds: 5
-          resources: # this is optional
+          resources:
             requests:
-              cpu: 5m
+              cpu: {{ .Values.backend.resources.requests.cpu }}
+              memory: {{ .Values.backend.resources.requests.memory }}
               ephemeral-storage: 500Mi
-              memory: 200Mi
-            limits:
-              memory: 8Gi
       {{- with .Values.backend.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
