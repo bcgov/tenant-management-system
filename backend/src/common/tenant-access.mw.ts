@@ -5,6 +5,7 @@ import logger from './logger'
 import { getErrorMessage, sendErrorResponse } from './error.handler'
 import { config } from '../services/config.service'
 import { TMSConstants } from './tms.constants'
+import { hasOperationsAdminRole } from './operations-admin.mw'
 
 const ROLE_LABELS: Record<string, string> = {
   [TMSConstants.TENANT_OWNER]: 'Tenant Owner',
@@ -81,6 +82,33 @@ const ensureCallingServiceLinked = async (req: Request, tenantId: string) => {
   }
 }
 
+const canUseOpsAdminOverride = (req: Request) =>
+  !isCallFromService(req) &&
+  req.idpType === 'idir' &&
+  Boolean(req.decodedJwt?.idir_user_guid) &&
+  hasOperationsAdminRole(req)
+
+const allowOpsAdminOverride = async (
+  req: Request,
+  tenantId: string,
+  ssoUserId: string,
+) => {
+  if (!canUseOpsAdminOverride(req)) {
+    return false
+  }
+  if (!(await tenantRepository.checkIfTenantExists(tenantId))) {
+    return false
+  }
+  logger.warn(TMSConstants.OPS_ADMIN_OVERRIDE, {
+    ssoUserId,
+    name: req.decodedJwt?.display_name || req.decodedJwt?.name,
+    tenantId,
+    method: req.method,
+    route: req.route?.path,
+  })
+  return true
+}
+
 const ensureUserHasRoles = async (
   req: Request,
   tenantId: string,
@@ -104,7 +132,7 @@ const ensureUserHasRoles = async (
     ssoUserId,
     requiredRoles,
   )
-  if (!hasAccess) {
+  if (!hasAccess && !(await allowOpsAdminOverride(req, tenantId, ssoUserId))) {
     throw new ForbiddenError(
       req.isHeadlessAccess
         ? requiredRolesMessage(requiredRoles)

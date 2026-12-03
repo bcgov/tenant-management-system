@@ -7,6 +7,8 @@ info:
     Routes marked "CSTAR audience token required" do not accept shared service tokens and return 403 to them.
 
     Routes that allow a "headless shared service token" also accept a token from a shared service with allowHeadlessOps enabled. The user must be IDIR and the tenant must be associated with that shared service.
+
+    Ops admin override: a user with the TMS.OPERATIONS_ADMIN role, using an IDIR or Azure IDIR CSTAR audience token, can call any tenant route without being a member of the tenant or holding the route's tenant roles. The tenant must exist. Headless shared service tokens and service accounts never get this override.
   version: 1.0.0
 servers:
   - url: http://localhost:4144
