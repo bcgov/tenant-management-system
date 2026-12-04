@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import logger from '../common/logger'
 import { RoutesConstants } from './routes.constants'
+import { getRequestCaller } from './request-caller'
 
 type ResponseWithLoggingFlag = Response & { _loggedResponse?: boolean }
 
@@ -38,6 +39,7 @@ export const requestLoggingMiddleware = (
           route,
           statusCode: res.statusCode,
           responseTime: `${responseTime}ms`,
+          ...getRequestCaller(req),
         })
 
         // Set flag to prevent duplicate logging

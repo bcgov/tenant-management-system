@@ -1,4 +1,3 @@
-import cors from 'cors'
 import express from 'express'
 import { Routes } from './routes/routes'
 import { config, loadConfig } from './services/config.service'
@@ -6,6 +5,7 @@ import rTracer from 'cls-rtracer'
 import { requestLoggingMiddleware } from './common/logger.mw'
 import { addRequestIdHeader } from './common/request-id-header.mw'
 import logger from './common/logger'
+import { checkCors } from './common/cors.mw'
 import swaggerUi from 'swagger-ui-express'
 import { load } from 'js-yaml'
 import fs from 'fs'
@@ -20,29 +20,14 @@ export default class App {
     logger.info(`Logger initialized with level: ${config.logLevel}`)
 
     this.app = express()
+    this.app.set('trust proxy', 'loopback, linklocal, uniquelocal')
     const allowedOrigins = config.allowedOrigins
 
     this.app.use(rTracer.expressMiddleware())
     this.app.use(addRequestIdHeader)
     this.app.use(requestLoggingMiddleware)
 
-    this.app.use(
-      cors({
-        origin: function (origin, callback) {
-          if (!origin) {
-            return callback(null, true)
-          }
-
-          if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-            return callback(null, true)
-          } else {
-            const msg = `CORS Error: This site ${origin} does not have access`
-            logger.error(msg, { origin })
-            return callback(new Error(msg), false)
-          }
-        },
-      }),
-    )
+    this.app.use(checkCors(allowedOrigins))
 
     this.config()
 

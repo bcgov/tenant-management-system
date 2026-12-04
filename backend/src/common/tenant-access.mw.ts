@@ -6,6 +6,7 @@ import { getErrorMessage, sendErrorResponse } from './error.handler'
 import { config } from '../services/config.service'
 import { TMSConstants } from './tms.constants'
 import { hasOperationsAdminRole } from './operations-admin.mw'
+import { getSecurityCaller } from './request-caller'
 
 const ROLE_LABELS: Record<string, string> = {
   [TMSConstants.TENANT_OWNER]: 'Tenant Owner',
@@ -143,23 +144,29 @@ const ensureUserHasRoles = async (
 
 const handleAccessError = (
   error: unknown,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) => {
-  logger.error('Tenant access check failed:', {
-    error: getErrorMessage(error),
-  })
-  if (error instanceof ForbiddenError) {
-    sendErrorResponse(
-      res,
-      'Authorization Failure',
-      error.message,
-      error.statusCode,
-      'Forbidden',
-    )
+  if (!(error instanceof ForbiddenError)) {
+    logger.error('Tenant access check failed', {
+      error: getErrorMessage(error),
+    })
+    next(error)
     return
   }
-  next(error)
+  logger.warn('Tenant access check failed', {
+    error: error.message,
+    route: req.route?.path,
+    ...getSecurityCaller(req),
+  })
+  sendErrorResponse(
+    res,
+    'Authorization Failure',
+    error.message,
+    error.statusCode,
+    'Forbidden',
+  )
 }
 
 export const checkTenantAccess = (
@@ -187,7 +194,7 @@ export const checkTenantAccess = (
       await ensureUserHasRoles(req, tenantId, requiredRoles)
       next()
     } catch (error: unknown) {
-      handleAccessError(error, res, next)
+      handleAccessError(error, req, res, next)
     }
   }
 }

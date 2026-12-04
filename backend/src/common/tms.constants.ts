@@ -41,6 +41,14 @@ export class TMSConstants {
   public static readonly SERVICE_ACCOUNT_ONLY =
     'Only service accounts can use this request. To see the members of a group as a signed-in user, get the group with expand=groupUsers.'
   public static readonly OPS_ADMIN_OVERRIDE = 'Ops admin override'
+  public static readonly ROUTE_NOT_FOUND =
+    'This route does not exist. Check the request method and path.'
+  public static readonly REQUEST_BODY_NOT_JSON =
+    'The request body is not valid JSON. Fix the JSON and send the request again.'
+  public static readonly REQUEST_BODY_TOO_LARGE =
+    'The request body is too large. Send a smaller request.'
+  public static readonly REQUEST_BODY_UNREADABLE =
+    'The request body could not be read. Check the body and its content type, then send the request again.'
   public static readonly GROUP_NOT_IN_TENANT =
     'This group does not exist in this tenant. Check the group ID and the tenant ID.'
 }
