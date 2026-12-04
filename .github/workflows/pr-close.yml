@@ -76,7 +76,7 @@ jobs:
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@47805d2fc4e919382757c1fbeb68d39313abe64f # v0.11.0
+      - uses: bcgov/actions-openshift/crunchy@b2757e12d08b7d3bf2c5df7cd58b4cdaf6b3ea71 # v0.11.1
         name: Remove PR Specific User
         with:
           release_name: cstar-db
@@ -96,7 +96,7 @@ jobs:
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@47805d2fc4e919382757c1fbeb68d39313abe64f # v0.11.0
+      - uses: bcgov/actions-openshift/crunchy@b2757e12d08b7d3bf2c5df7cd58b4cdaf6b3ea71 # v0.11.1
         name: Remove PR Specific User
         with:
           release_name: cstar-db
