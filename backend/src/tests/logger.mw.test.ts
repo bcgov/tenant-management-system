@@ -54,4 +54,32 @@ describe('requestLoggingMiddleware', () => {
 
     expect(mockLoggerInfo).toHaveBeenCalledTimes(1)
   })
+
+  it('records who made the request and from where', () => {
+    const req = {
+      originalUrl: '/v1/tenants',
+      method: 'GET',
+      ip: '203.0.113.7',
+      route: { path: '/v1/tenants' },
+      decodedJwt: {
+        idir_user_guid: 'user-1',
+        aud: 'chefs-client',
+        azp: 'chefs-client',
+      },
+    } as unknown as Request
+
+    requestLoggingMiddleware(req, res, next)
+    res.send('done')
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      'Request completed',
+      expect.objectContaining({
+        route: '/v1/tenants',
+        userId: 'user-1',
+        audience: 'chefs-client',
+        azp: 'chefs-client',
+        clientIp: '203.0.113.7',
+      }),
+    )
+  })
 })

@@ -1,4 +1,4 @@
-import { Application, NextFunction, Request, Response } from 'express'
+import { Application, Request, Response } from 'express'
 import { RoutesConstants } from '../common/routes.constants'
 import { sharedServiceController } from '../controllers/shared-service.controller'
 import { tenantRequestController } from '../controllers/tenant-request.controller'
@@ -6,15 +6,14 @@ import { assertionController } from '../controllers/assertion.controller'
 import { groupController } from '../controllers/group.controller'
 import { ssoSearchController } from '../controllers/sso-search.controller'
 import { tenantController } from '../controllers/tenant.controller'
-import { validate, ValidationError } from 'express-validation'
+import { validate } from 'express-validation'
 import validator from '../common/tms.validator'
 import { checkJwt, jwtErrorHandler } from '../common/auth.mw'
+import { handleRequestError, routeNotFound } from '../common/request-error.mw'
 import { checkTenantAccess } from '../common/tenant-access.mw'
 import { TMSConstants } from '../common/tms.constants'
 import { checkOperationsAdmin } from '../common/operations-admin.mw'
 import { prepareHeadlessTenantUser } from '../common/headless-tenant-user.mw'
-import { sendErrorResponse } from '../common/error.handler'
-import logger from '../common/logger'
 
 export class Routes {
   public routes(app: Application) {
@@ -391,25 +390,8 @@ export class Routes {
           assertionController.verifyAssertion(req, res),
       )
 
+    app.use(routeNotFound)
     app.use(jwtErrorHandler)
-
-    app.use(function (
-      error: Error,
-      _req: Request,
-      res: Response,
-      _next: NextFunction,
-    ) {
-      if (error instanceof ValidationError) {
-        return res.status(error.statusCode).json(error)
-      }
-      logger.error('Unhandled route error', { error: error.message })
-      sendErrorResponse(
-        res,
-        'Server Error',
-        'Error occurred while processing the request',
-        500,
-        'Internal Server Error',
-      )
-    })
+    app.use(handleRequestError)
   }
 }

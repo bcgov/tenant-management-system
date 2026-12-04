@@ -194,7 +194,18 @@ describe('checkTenantAccess', () => {
 
       expect(res.status).toHaveBeenCalledWith(403)
       expect(next).not.toHaveBeenCalled()
-      expect(warn).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalledWith(
+        'Ops admin override',
+        expect.anything(),
+      )
+      expect(warn).toHaveBeenCalledWith(
+        'Tenant access check failed',
+        expect.objectContaining({
+          route: '/v1/tenants/:tenantId/groups',
+          userId: 'ops-1',
+          audience: TMS_AUDIENCE,
+        }),
+      )
     })
 
     it.each([
@@ -226,7 +237,10 @@ describe('checkTenantAccess', () => {
       expect(res.status).toHaveBeenCalledWith(403)
       expect(next).not.toHaveBeenCalled()
       expect(mockRepository.checkIfTenantExists).not.toHaveBeenCalled()
-      expect(warn).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalledWith(
+        'Ops admin override',
+        expect.anything(),
+      )
     })
 
     it('denies a service account even when no role is needed', async () => {
@@ -238,7 +252,10 @@ describe('checkTenantAccess', () => {
 
       expect(res.status).toHaveBeenCalledWith(403)
       expect(mockRepository.checkUserTenantAccess).not.toHaveBeenCalled()
-      expect(warn).not.toHaveBeenCalled()
+      expect(warn).not.toHaveBeenCalledWith(
+        'Ops admin override',
+        expect.anything(),
+      )
     })
   })
 
