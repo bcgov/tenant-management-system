@@ -128,6 +128,11 @@ frontend:
     submit: ~
     #-- The environment-specific URL for Workflow.
     workflow: ~
+  #-- resources specific to the frontend.
+  resources:
+    requests:
+      cpu: 60m
+      memory: 50Mi
   #-- the number of replicas when autoscaling is disabled
   replicaCount: 1
   # -- the deployment strategy, can be "Recreate" or "RollingUpdate"

@@ -67,15 +67,28 @@ jobs:
       db_user: app-${{ github.event.number }}
       params: --set global.secrets.persist=false
         --set frontend.ingress.tls=""
+  
+  deploys-gold-tools:
+    name: Deploys (${{ github.event.number }})
+    needs: [changes, builds]
+    uses: ./.github/workflows/gold-tools.yml
+    secrets: inherit
+    with:
+      dr_enabled: false
+      release_name: cstar-tools
+      tag: ${{ github.event.number }}
+      db_user: app-${{ github.event.number }}
+      params: --set global.secrets.persist=false
+        --set frontend.ingress.tls=""
 
   tests:
     name: Tests
-    needs: [deploys-gold-dev]
+    needs: [deploys-gold-dev,deploys-gold-tools]
     permissions:
       checks: write
     uses: ./.github/workflows/.tests.yml
     with:
-      prefix: cstar-${{ github.event.number }}-frontend
+      prefix: cstar-tools-frontend
       domain: apps.gold.devops.gov.bc.ca
       image_tag: ${{ github.event.number }}
     secrets:
