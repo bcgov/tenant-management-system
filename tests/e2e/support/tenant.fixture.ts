@@ -66,15 +66,11 @@ export async function openTenantsPage(page: Page): Promise<void> {
 }
 
 export async function openTenantUsersPage(page: Page): Promise<void> {
-  const usersPath = await page
-    .getByRole('link', { name: 'Tenant users', exact: true })
-    .getAttribute('href')
-  expect(usersPath).toMatch(/^\/tenants\/[^/]+\/users$/)
-  await openAppPage(
-    page,
-    usersPath!,
+  const usersLink = page.getByRole('link', { name: 'Tenant users', exact: true })
+  await followTenantLink(page, usersLink, /^\/tenants\/[^/]+\/users$/)
+  await expect(
     page.getByRole('heading', { name: 'Tenant users', exact: true }),
-  )
+  ).toBeVisible({ timeout: 15_000 })
 }
 
 export async function openTenantServicesPage(
@@ -85,17 +81,25 @@ export async function openTenantServicesPage(
   const servicesLink = page
     .getByRole('link')
     .filter({ has: page.getByText(tenantName, { exact: true }) })
-  const servicesPath = await servicesLink.getAttribute('href')
-  expect(servicesPath).toMatch(/^\/tenants\/[^/]+\/services$/)
-  // Follow the app's router links instead of reloading tenant deep URLs.
-  await servicesLink.click()
-  await expect(page).toHaveURL(new URL(servicesPath!, page.url()).href)
+  await followTenantLink(page, servicesLink, /^\/tenants\/[^/]+\/services$/)
   // The heading depends on the environment's services and the tenant's roles.
   await expect(
     page.getByRole('heading', {
       name: /^(Connected services|Add your first connected service|No connected services have been added)$/,
     }),
   ).toBeVisible({ timeout: 15_000 })
+}
+
+async function followTenantLink(
+  page: Page,
+  link: Locator,
+  expectedPath: RegExp,
+): Promise<void> {
+  const href = await link.getAttribute('href')
+  expect(href).toMatch(expectedPath)
+  const destination = new URL(href!, page.url())
+  await link.click()
+  await expect(page).toHaveURL(destination.href, { timeout: 15_000 })
 }
 
 export async function openAppPage(
