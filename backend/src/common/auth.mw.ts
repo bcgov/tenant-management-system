@@ -9,6 +9,7 @@ import { config } from '../services/config.service'
 import { sendErrorResponse } from './error.handler'
 import { sharedServiceRepository } from '../repositories/shared-service.repository'
 import { SharedService } from '../entities/SharedService'
+import { getSecurityCaller } from './request-caller'
 
 const sendUnauthorized = (res: Response, message: string) => {
   return sendErrorResponse(res, 'Unauthorized', message, 401, 'Unauthorized')
@@ -61,8 +62,20 @@ const getAuthenticationFailureReason = (error: JwtValidationError): string => {
   return 'invalid_token'
 }
 
-const logJwtValidationError = (message: string, error: JwtValidationError) => {
-  logger.error(message, {
+const logRefusal = (
+  req: Request,
+  message: string,
+  meta: Record<string, unknown> = {},
+) => {
+  logger.warn(message, { ...meta, ...getSecurityCaller(req) })
+}
+
+const logJwtValidationError = (
+  req: Request,
+  message: string,
+  error: JwtValidationError,
+) => {
+  logRefusal(req, message, {
     reason: getAuthenticationFailureReason(error),
     code: error.code,
     error: error.inner?.message || error.message,
@@ -80,7 +93,7 @@ const allowTmsIdirUser = (req: Request, res: Response): boolean => {
   const provider = getProvider(req.decodedJwt)
 
   if (!isIdirProvider(provider)) {
-    logger.error('Invalid provider - TMS endpoints require IDIR access', {
+    logRefusal(req, 'Invalid provider - TMS endpoints require IDIR access', {
       reason: 'unsupported_identity_provider',
       provider,
       expectedProvider: [
@@ -118,8 +131,8 @@ const runOrPassError = async (
   }
 }
 
-const refuseUnregisteredApp = (res: Response) => {
-  logger.error('JWT validation failed', {
+const refuseUnregisteredApp = (req: Request, res: Response) => {
+  logRefusal(req, 'JWT validation failed', {
     reason: 'invalid_audience',
     code: 'invalid_token',
     error: 'jwt audience invalid',
@@ -132,12 +145,12 @@ const refuseNonTmsToken = async (req: Request, res: Response) => {
   const sharedService = await findServiceForAudience(audience)
 
   if (!sharedService) {
-    return refuseUnregisteredApp(res)
+    return refuseUnregisteredApp(req, res)
   }
 
   const canUseHeadless =
     sharedService.isActive && sharedService.allowHeadlessOps
-  logger.error('Connected service called a route it cannot use', {
+  logRefusal(req, 'Connected service called a route it cannot use', {
     reason: canUseHeadless ? 'web_app_only' : 'headless_not_allowed',
     audience,
   })
@@ -175,11 +188,11 @@ const resolveHeadlessAccess = async (
   const sharedService = await findServiceForAudience(audience)
 
   if (!sharedService) {
-    return refuseUnregisteredApp(res)
+    return refuseUnregisteredApp(req, res)
   }
 
   if (!sharedService.isActive || !sharedService.allowHeadlessOps) {
-    logger.error('Connected service is not allowed headless access', {
+    logRefusal(req, 'Connected service is not allowed headless access', {
       reason: 'headless_not_allowed',
       audience,
     })
@@ -188,7 +201,7 @@ const resolveHeadlessAccess = async (
 
   const provider = getProvider(req.decodedJwt)
   if (!isIdirProvider(provider)) {
-    logger.error('Headless access requires an IDIR user', {
+    logRefusal(req, 'Headless access requires an IDIR user', {
       reason: 'unsupported_identity_provider',
       provider,
     })
@@ -236,7 +249,7 @@ const tokenUserMatchesUrl = (req: Request) => {
 }
 
 const refuseUserMismatch = (req: Request, res: Response) => {
-  logger.error('JWT user does not match requested user', {
+  logRefusal(req, 'JWT user does not match requested user', {
     reason: 'user_mismatch',
     route: req.route?.path,
   })
@@ -259,7 +272,7 @@ const allowBceidBothUser = (
     return true
   }
 
-  logger.error('Unsupported identity provider', {
+  logRefusal(req, 'Unsupported identity provider', {
     reason: 'unsupported_identity_provider',
     provider,
   })
@@ -286,7 +299,7 @@ const allowSharedServiceUser = (req: Request, res: Response): boolean => {
     return true
   }
 
-  logger.error('Invalid provider for shared service access', {
+  logRefusal(req, 'Invalid provider for shared service access', {
     reason: 'unsupported_identity_provider',
     provider,
   })
@@ -340,13 +353,14 @@ const canUseServiceAccount = (sharedService: SharedService) =>
   sharedService.allowServiceAccounts
 
 const refuseServiceAccount = (
+  req: Request,
   res: Response,
   logMessage: string,
   reason: string,
   clientIdentifier: string | undefined,
   message: string,
 ) => {
-  logger.error(logMessage, { reason, clientIdentifier })
+  logRefusal(req, logMessage, { reason, clientIdentifier })
   return sendForbidden(res, message)
 }
 
@@ -359,7 +373,7 @@ const resolveServiceAccountAccess = (
   const clientIdentifier = getAzp(req.decodedJwt)
 
   if (!isServiceAccountAudience(req.decodedJwt, clientIdentifier)) {
-    logger.error('Service account token has the wrong audience', {
+    logRefusal(req, 'Service account token has the wrong audience', {
       reason: 'invalid_audience',
       clientIdentifier,
     })
@@ -368,6 +382,7 @@ const resolveServiceAccountAccess = (
 
   if (!canUseServiceAccount(sharedService)) {
     return refuseServiceAccount(
+      req,
       res,
       'Connected service is not allowed service account access',
       'service_account_not_allowed',
@@ -378,6 +393,7 @@ const resolveServiceAccountAccess = (
 
   if (req.method !== 'GET') {
     return refuseServiceAccount(
+      req,
       res,
       'Service account access is read only',
       'service_account_read_only',
@@ -398,7 +414,7 @@ const handleUserToken = (
   options: CheckJwtOptions,
 ) => {
   if (options.serviceAccountOnly) {
-    logger.error('User token called a service account only route', {
+    logRefusal(req, 'User token called a service account only route', {
       reason: 'service_account_only',
       route: req.route?.path,
     })
@@ -446,6 +462,7 @@ const handleServiceAccountToken = async (
 
   if (!options.serviceAccountAccess) {
     return refuseServiceAccount(
+      req,
       res,
       'Service account called a route it cannot use',
       'service_account_route_not_allowed',
@@ -480,6 +497,7 @@ export const checkJwt = (options: CheckJwtOptions = {}) => {
     middleware(req, res, (err) => {
       if (err) {
         logJwtValidationError(
+          req,
           'JWT validation failed',
           err as JwtValidationError,
         )
@@ -514,12 +532,16 @@ export const extractOidcSub = (
 
 export const jwtErrorHandler = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) => {
   if (err instanceof Error && err.name === 'UnauthorizedError') {
-    logJwtValidationError('JWT validation failed', err as JwtValidationError)
+    logJwtValidationError(
+      req,
+      'JWT validation failed',
+      err as JwtValidationError,
+    )
 
     return sendUnauthorized(res, 'Error occurred during authentication')
   }

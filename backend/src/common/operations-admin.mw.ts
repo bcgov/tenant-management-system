@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express'
 import logger from './logger'
 import { sendErrorResponse } from './error.handler'
 import { config } from '../services/config.service'
+import { getSecurityCaller } from './request-caller'
 
 const OPERATIONS_ADMIN_ROLE = 'TMS.OPERATIONS_ADMIN'
 
@@ -19,12 +20,13 @@ export const checkOperationsAdmin = (
   next: NextFunction,
 ) => {
   if (!hasOperationsAdminRole(req)) {
-    logger.error(
+    logger.warn(
       'Access denied: User does not have required role: TMS.OPERATIONS_ADMIN',
       {
-        userId: req.decodedJwt?.idir_user_guid,
         roles: req.decodedJwt?.client_roles || [],
         isTmsToken: isTmsToken(req),
+        route: req.route?.path,
+        ...getSecurityCaller(req),
       },
     )
 
