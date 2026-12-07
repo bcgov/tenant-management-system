@@ -67,6 +67,19 @@ jobs:
       db_user: app-${{ github.event.number }}
       params: --set global.secrets.persist=false
         --set frontend.ingress.tls=""
+  
+  deploys-gold-toola:
+    name: Deploys (${{ github.event.number }})
+    needs: [changes, builds]
+    uses: ./.github/workflows/gold-tools.yml
+    secrets: inherit
+    with:
+      dr_enabled: false
+      release_name: cstar-${{ github.event.number }}
+      tag: ${{ github.event.number }}
+      db_user: app-${{ github.event.number }}
+      params: --set global.secrets.persist=false
+        --set frontend.ingress.tls=""
 
   tests:
     name: Tests
