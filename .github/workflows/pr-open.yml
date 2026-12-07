@@ -68,7 +68,7 @@ jobs:
       params: --set global.secrets.persist=false
         --set frontend.ingress.tls=""
   
-  deploys-gold-toola:
+  deploys-gold-tools:
     name: Deploys (${{ github.event.number }})
     needs: [changes, builds]
     uses: ./.github/workflows/gold-tools.yml
