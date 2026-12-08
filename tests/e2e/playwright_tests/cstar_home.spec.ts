@@ -37,6 +37,7 @@ test.describe.serial('Landing page tests', () => {
       sharedPage.getByRole('button', { name: 'Request a tenant', exact: true }),
     ).toBeVisible()
   })
+
   test('Submit tenant request under a Ministry', async ({
     getOrCreateApprovedTenant,
   }) => {
