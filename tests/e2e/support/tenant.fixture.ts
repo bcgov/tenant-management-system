@@ -77,6 +77,19 @@ export async function openTenantUsersPage(page: Page): Promise<void> {
   await followTenantLink(page, usersLink, /^\/tenants\/[^/]+\/users$/, heading)
 }
 
+export async function openTenantGroupsPage(page: Page): Promise<void> {
+  const groupsLink = page.getByRole('link', { name: 'Groups', exact: true })
+  const heading = page.getByRole('heading', {
+    name: /^(Groups|No groups yet)$/,
+  })
+  await followTenantLink(
+    page,
+    groupsLink,
+    /^\/tenants\/[^/]+\/groups$/,
+    heading,
+  )
+}
+
 export async function openTenantServicesPage(
   page: Page,
   tenantName: string,
