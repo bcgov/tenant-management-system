@@ -1,70 +1,52 @@
 import { idirTestUser, configureSsoSearch } from '../support/sso-search'
-import { type Page, type BrowserContext } from '@playwright/test'
 import {
   test,
   expect,
-  openTenantsPage,
   openTenantServicesPage,
   openTenantUsersPage,
-  sharedPageVideoOptions,
   submitIdirSearch,
 } from '../support/tenant.fixture'
 
-let sharedPage: Page
-let sharedContext: BrowserContext
-
-test.beforeAll(async ({ browser }, testInfo) => {
-  test.setTimeout(90_000)
-  sharedContext = await browser.newContext({
-    storageState: 'support/user.json',
-    ...sharedPageVideoOptions(testInfo),
-  })
-  await configureSsoSearch(sharedContext)
-  sharedPage = await sharedContext.newPage()
-  await openTenantsPage(sharedPage)
+test.beforeEach(async ({ context }) => {
+  await configureSsoSearch(context)
 })
 
-test.afterAll(async () => {
-  await sharedContext?.close()
-})
-
-test.describe.serial('Landing page tests', () => {
-  test('Checks the navigation links', async () => {
+test.describe('Landing page tests', () => {
+  test('Checks the navigation links', async ({ page }) => {
     await expect(
-      sharedPage.getByRole('link', { name: 'All tenants', exact: true }),
+      page.getByRole('link', { name: 'All tenants', exact: true }),
     ).toBeVisible()
     await expect(
-      sharedPage.getByRole('button', { name: 'Request a tenant', exact: true }),
+      page.getByRole('button', { name: 'Request a tenant', exact: true }),
     ).toBeVisible()
   })
   test('Submit tenant request under a Ministry', async ({
+    page,
     getOrCreateApprovedTenant,
   }) => {
-    const approvedTenantName = await getOrCreateApprovedTenant(sharedPage)
-    await openTenantServicesPage(sharedPage, approvedTenantName)
+    const approvedTenantName = await getOrCreateApprovedTenant(page)
+    await openTenantServicesPage(page, approvedTenantName)
   })
-  test('Checks the tenant users page', async () => {
+  test('Checks the tenant users page', async ({ page }) => {
     test.setTimeout(60_000)
-    await openTenantUsersPage(sharedPage)
-    await expect(sharedPage).toHaveURL(/\/tenants\/[^/]+\/users$/, {
+    await openTenantUsersPage(page)
+    await expect(page).toHaveURL(/\/tenants\/[^/]+\/users$/, {
       timeout: 30_000,
     })
     await expect(
-      sharedPage.getByRole('heading', { name: 'Tenant users', exact: true }),
+      page.getByRole('heading', { name: 'Tenant users', exact: true }),
     ).toBeVisible()
-    await expect(sharedPage.getByText('Groups', { exact: true })).toBeVisible()
+    await expect(page.getByText('Groups', { exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Tenant Users' })).toBeVisible()
     await expect(
-      sharedPage.getByRole('link', { name: 'Tenant Users' }),
+      page.getByRole('link', { name: 'Connected Services' }),
     ).toBeVisible()
-    await expect(
-      sharedPage.getByRole('link', { name: 'Connected Services' }),
-    ).toBeVisible()
-    await expect(sharedPage.getByRole('link', { name: 'Groups' })).toBeVisible()
-    const tenantUsersLink = sharedPage.getByRole('link', {
+    await expect(page.getByRole('link', { name: 'Groups' })).toBeVisible()
+    const tenantUsersLink = page.getByRole('link', {
       name: 'Tenant Users',
     })
     await expect(tenantUsersLink).toHaveAttribute('aria-current', 'page')
-    const rows = sharedPage.locator('tr.v-data-table__tr')
+    const rows = page.locator('tr.v-data-table__tr')
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('CHEFS')
     await expect(rows.first()).toContainText('Testing')
@@ -72,97 +54,93 @@ test.describe.serial('Landing page tests', () => {
     // Check that the roles are visible and can be removed
     const roles = ['Service User', 'Tenant Owner', 'User Admin']
     for (const role of roles) {
-      await expect(
-        sharedPage.getByText(new RegExp(`^${role}$`, 'i')),
-      ).toBeVisible()
+      await expect(page.getByText(new RegExp(`^${role}$`, 'i'))).toBeVisible()
     }
     const removableRoles = ['Service User', 'User Admin']
     for (const role of removableRoles) {
       await expect(
-        sharedPage.getByRole('button', {
+        page.getByRole('button', {
           name: new RegExp(`^Remove role ${role} for `, 'i'),
         }),
       ).toBeVisible()
     }
     // Tenant Owner cannot be removed
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: /^Remove role Tenant owner for /i,
       }),
     ).toHaveCount(0)
     // Validate menu button
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: /^Open menu for CHEFS Testing$/i,
       }),
     ).toBeEnabled()
-    const addUserButton = sharedPage.getByRole('button', {
+    const addUserButton = page.getByRole('button', {
       name: 'Add user to tenant',
     })
     await expect(addUserButton).toBeEnabled()
     await addUserButton.click()
   })
-  test('Checks the IDIR User search', async () => {
+  test('Checks the IDIR User search', async ({ page }) => {
     test.setTimeout(60_000)
-    await sharedPage
+    await page
       .locator('.v-field')
       .filter({ hasText: 'Search by' })
       .locator('.v-field__input')
       .click()
     const expectedOptions = ['First name', 'Last name', 'Email']
-    const options = sharedPage.getByRole('listbox').getByRole('option')
+    const options = page.getByRole('listbox').getByRole('option')
     await expect(options).toHaveCount(3)
     for (const option of expectedOptions) {
       await expect(
-        sharedPage.getByRole('listbox').getByRole('option', {
+        page.getByRole('listbox').getByRole('option', {
           name: option,
           exact: true,
         }),
       ).toBeVisible()
     }
-    await sharedPage
-      .getByRole('option', { name: 'First name', exact: true })
-      .click()
-    await sharedPage
+    await page.getByRole('option', { name: 'First name', exact: true }).click()
+    await page
       .locator('.v-field')
       .filter({ hasText: 'Search text' })
       .locator('.v-field__input')
       .click()
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Search',
         exact: true,
       }),
     ).toBeDisabled()
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Cancel',
         exact: true,
       }),
     ).toBeVisible()
-    await sharedPage.getByLabel('Search text').fill(idirTestUser.firstName)
+    await page.getByLabel('Search text').fill(idirTestUser.firstName)
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Search',
         exact: true,
       }),
     ).toBeEnabled()
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Cancel',
         exact: true,
       }),
     ).toBeVisible()
-    await submitIdirSearch(sharedPage)
+    await submitIdirSearch(page)
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Cancel',
         exact: true,
       }),
     ).toBeEnabled()
-    const secondTable = sharedPage.locator('table').nth(1)
+    const secondTable = page.locator('table').nth(1)
     const row = secondTable.getByRole('row').filter({
-      has: sharedPage.getByRole('cell', {
+      has: page.getByRole('cell', {
         name: idirTestUser.email,
         exact: true,
       }),
@@ -180,58 +158,58 @@ test.describe.serial('Landing page tests', () => {
     ]
     for (const role of expectedRoles) {
       await expect(
-        sharedPage.getByRole('checkbox', {
+        page.getByRole('checkbox', {
           name: new RegExp(`^${role}$`, 'i'),
         }),
       ).toBeVisible()
     }
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Add user',
         exact: true,
       }),
     ).toBeDisabled()
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Cancel',
         exact: true,
       }),
     ).toBeVisible()
-    await sharedPage
+    await page
       .getByRole('checkbox', {
         name: /^Service user$/i,
       })
       .check()
     await expect(
-      sharedPage.getByRole('button', {
+      page.getByRole('button', {
         name: 'Add user',
         exact: true,
       }),
     ).toBeEnabled()
   })
-  test('Checks add/remove IDIR user', async () => {
+  test('Checks add/remove IDIR user', async ({ page }) => {
     test.setTimeout(90_000)
     const [addResponse] = await Promise.all([
-      sharedPage.waitForResponse(
+      page.waitForResponse(
         (response) =>
           response.request().method() === 'POST' &&
           /\/tenants\/[^/]+\/users$/.test(new URL(response.url()).pathname),
         { timeout: 30_000 },
       ),
-      sharedPage.getByRole('button', { name: 'Add user', exact: true }).click(),
+      page.getByRole('button', { name: 'Add user', exact: true }).click(),
     ])
     expect(
       addResponse.ok(),
       `Add user returned HTTP ${addResponse.status()}`,
     ).toBeTruthy()
 
-    const tables = sharedPage.locator('table')
+    const tables = page.locator('table')
     await expect(tables).toHaveCount(1)
     const tenantTable = tables.first()
     const tenantRows = tenantTable.locator('tr.v-data-table__tr')
     await expect(tenantRows).toHaveCount(2)
     const tenantRow = tenantRows.filter({
-      has: sharedPage.getByRole('cell', {
+      has: page.getByRole('cell', {
         name: idirTestUser.email,
         exact: true,
       }),
@@ -247,18 +225,18 @@ test.describe.serial('Landing page tests', () => {
     const rolesCell = tenantRow.locator('td').nth(4)
     await expect(rolesCell).toContainText(/Service user/i)
     // Remove added user
-    const menuButton = sharedPage.getByRole('button', {
+    const menuButton = page.getByRole('button', {
       name: `Open menu for ${idirTestUser.attributes.display_name[0]}`,
     })
     await expect(menuButton).toBeEnabled()
     await menuButton.click()
-    await sharedPage.getByText('Remove user', { exact: true }).click()
-    const cancelButton = sharedPage.getByTestId('button-cancel')
+    await page.getByText('Remove user', { exact: true }).click()
+    const cancelButton = page.getByTestId('button-cancel')
     await expect(cancelButton).toBeEnabled()
-    const removeButton = sharedPage.getByTestId('button-remove')
+    const removeButton = page.getByTestId('button-remove')
     await expect(removeButton).toBeEnabled()
     const [removeResponse] = await Promise.all([
-      sharedPage.waitForResponse(
+      page.waitForResponse(
         (response) =>
           response.request().method() === 'DELETE' &&
           /\/tenants\/[^/]+\/users\/[^/]+$/.test(

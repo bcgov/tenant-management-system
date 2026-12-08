@@ -1,48 +1,31 @@
 import { idirTestUser, configureSsoSearch } from '../support/sso-search'
-import { type BrowserContext, type Page } from '@playwright/test'
 import {
   test,
   expect,
-  openTenantsPage,
   openTenantServicesPage,
   openTenantUsersPage,
-  sharedPageVideoOptions,
   submitIdirSearch,
 } from '../support/tenant.fixture'
 
-let sharedPage: Page
-let sharedContext: BrowserContext
-
-test.beforeAll(async ({ browser }, testInfo) => {
-  test.setTimeout(90_000)
-  sharedContext = await browser.newContext({
-    storageState: 'support/user.json',
-    ...sharedPageVideoOptions(testInfo),
-  })
-  await configureSsoSearch(sharedContext)
-  sharedPage = await sharedContext.newPage()
-  await openTenantsPage(sharedPage)
+test.beforeEach(async ({ context }) => {
+  await configureSsoSearch(context)
 })
 
-test.afterAll(async () => {
-  await sharedContext?.close()
-})
-
-test.describe.serial('Landing page tests', () => {
-  test('Verify role updation', async ({ getOrCreateApprovedTenant }) => {
-    const approvedTenantName = await getOrCreateApprovedTenant(sharedPage)
-    await openTenantServicesPage(sharedPage, approvedTenantName)
-    await openTenantUsersPage(sharedPage)
-    await expect(sharedPage).toHaveURL(/\/tenants\/[^/]+\/users$/, {
+test.describe('Landing page tests', () => {
+  test('Verify role updation', async ({ page, getOrCreateApprovedTenant }) => {
+    const approvedTenantName = await getOrCreateApprovedTenant(page)
+    await openTenantServicesPage(page, approvedTenantName)
+    await openTenantUsersPage(page)
+    await expect(page).toHaveURL(/\/tenants\/[^/]+\/users$/, {
       timeout: 30_000,
     })
     await expect(
-      sharedPage.getByRole('heading', { name: 'Tenant users', exact: true }),
+      page.getByRole('heading', { name: 'Tenant users', exact: true }),
     ).toBeVisible()
     // Validate menu button
     // A newly approved tenant contains only the requesting user.
-    const tenantUserRow = sharedPage.getByRole('row').filter({
-      has: sharedPage.getByRole('button', { name: /^Open menu for / }),
+    const tenantUserRow = page.getByRole('row').filter({
+      has: page.getByRole('button', { name: /^Open menu for / }),
     })
     await expect(tenantUserRow).toHaveCount(1)
     const menuButton = tenantUserRow.getByRole('button', {
@@ -50,18 +33,18 @@ test.describe.serial('Landing page tests', () => {
     })
     await expect(menuButton).toBeEnabled()
     await menuButton.click()
-    await sharedPage.getByText('Edit tenant roles', { exact: true }).click()
+    await page.getByText('Edit tenant roles', { exact: true }).click()
     //Remove user admin role
-    const userAdminRole = sharedPage.getByRole('checkbox', {
+    const userAdminRole = page.getByRole('checkbox', {
       name: 'User admin role',
       exact: true,
     })
     await expect(userAdminRole).toBeChecked()
     await userAdminRole.uncheck()
-    await sharedPage.getByRole('button', { name: 'Save roles' }).click()
-    await expect(sharedPage.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: 'Save roles' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
     await expect(tenantUserRow).not.toContainText(/User admin/i)
-    const snackbarUserAdminRemoved = sharedPage
+    const snackbarUserAdminRemoved = page
       .getByRole('alert')
       .filter({ hasText: /tenant roles updated/i })
     await expect(snackbarUserAdminRemoved).toBeVisible()
@@ -70,21 +53,22 @@ test.describe.serial('Landing page tests', () => {
 
     // Restore the shared tenant's initial roles for other tests and reruns.
     await menuButton.click()
-    await sharedPage.getByText('Edit tenant roles', { exact: true }).click()
+    await page.getByText('Edit tenant roles', { exact: true }).click()
     await userAdminRole.check()
-    await sharedPage.getByRole('button', { name: 'Save roles' }).click()
-    await expect(sharedPage.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: 'Save roles' }).click()
+    await expect(page.getByRole('dialog')).toBeHidden()
     await expect(tenantUserRow).toContainText(/User admin/i)
-    const snackbarUserAdminAdded = sharedPage
+    const snackbarUserAdminAdded = page
       .getByRole('alert')
       .filter({ hasText: /tenant roles updated/i })
     await expect(snackbarUserAdminAdded).toBeVisible()
     await snackbarUserAdminAdded.getByText(/tenant roles updated/i).click()
     await expect(snackbarUserAdminAdded).toBeHidden()
   })
-  test('Checks group creation && member addition && member removal', async () => {
+  test('Checks group creation && member addition && member removal', async ({
+    page,
+  }) => {
     test.setTimeout(90_000)
-    const page = sharedPage
     const groupName = `My Test Group ${Date.now()}`
     await page.getByRole('link', { name: 'Groups', exact: true }).click()
     await expect(page).toHaveURL(/\/tenants\/[^/]+\/groups$/, {
@@ -124,20 +108,20 @@ test.describe.serial('Landing page tests', () => {
     const groupLink = page.getByRole('link', { name: groupName, exact: true })
     await expect(groupLink).toBeVisible()
     await groupLink.click()
-    const rows = sharedPage.locator('tr.v-data-table__tr')
+    const rows = page.locator('tr.v-data-table__tr')
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('CHEFS')
     await expect(rows.first()).toContainText('Testing')
     await expect(rows.first()).toContainText('chefs.testing@gov.bc.ca')
-    await expect(sharedPage.getByText('Add member to group')).toBeVisible()
-    await sharedPage.getByText('Add member to group').click()
+    await expect(page.getByText('Add member to group')).toBeVisible()
+    await page.getByText('Add member to group').click()
     await expect(
-      sharedPage.getByText(
+      page.getByText(
         'Adding a member to a group also adds them to this tenant as a service user.',
       ),
     ).toBeVisible()
 
-    await sharedPage
+    await page
       .locator('.v-field')
       .filter({ hasText: 'Search by' })
       .locator('.v-field__input')
