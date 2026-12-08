@@ -1,5 +1,6 @@
 import logger from '../common/logger'
 import { getErrorMessage } from '../common/error.handler'
+import { countNotificationFailure } from '../common/metrics'
 import { chesService } from './ches.service'
 import { config } from './config.service'
 
@@ -359,6 +360,7 @@ export class NotificationService {
       ...identifiers,
       reason: getErrorMessage(error),
     })
+    countNotificationFailure(event)
   }
 
   private async sendNotification(notification: NotificationRequest) {

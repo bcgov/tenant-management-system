@@ -32,6 +32,7 @@ interface AppConfig {
     tokenUrl?: string
   }
   logLevel: LogLevel
+  metricsPort: number
   oidc: {
     issuer: string
     jwksUri: string
@@ -147,6 +148,9 @@ export function loadConfig() {
       urlBceid: process.env.BCGOV_SSO_API_URL_BCEID,
     },
     logLevel: (process.env.LOG_LEVEL?.toLowerCase() || 'info') as LogLevel,
+    metricsPort: process.env.METRICS_PORT
+      ? Number.parseInt(process.env.METRICS_PORT, 10)
+      : 8500,
     oidc: {
       issuer: process.env.ISSUER,
       jwksUri: process.env.JWKS_URI,

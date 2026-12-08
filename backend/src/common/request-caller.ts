@@ -1,7 +1,13 @@
 import { Request } from 'express'
+import { RoutesConstants } from './routes.constants'
 
 const MAX_LOGGED_PATH_LENGTH = 200
 const MAX_LOGGED_USER_AGENT_LENGTH = 100
+const HEALTH_PATHS = [
+  RoutesConstants.HEALTH,
+  '/health',
+  `/api${RoutesConstants.HEALTH}`,
+]
 
 const asText = (value: unknown) =>
   typeof value === 'string' && value ? value : undefined
@@ -25,3 +31,10 @@ export const getRequestPath = (req: Request) =>
   (req.originalUrl || req.url || '')
     .split('?')[0]
     .slice(0, MAX_LOGGED_PATH_LENGTH)
+
+export const isHealthCheck = (req: Request) => {
+  const path = getRequestPath(req)
+  return HEALTH_PATHS.some(
+    (healthPath) => path === healthPath || path.startsWith(`${healthPath}/`),
+  )
+}
