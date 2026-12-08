@@ -66,11 +66,15 @@ export async function openTenantsPage(page: Page): Promise<void> {
 }
 
 export async function openTenantUsersPage(page: Page): Promise<void> {
-  const usersLink = page.getByRole('link', { name: 'Tenant users', exact: true })
-  await followTenantLink(page, usersLink, /^\/tenants\/[^/]+\/users$/)
-  await expect(
-    page.getByRole('heading', { name: 'Tenant users', exact: true }),
-  ).toBeVisible({ timeout: 15_000 })
+  const usersLink = page.getByRole('link', {
+    name: 'Tenant users',
+    exact: true,
+  })
+  const heading = page.getByRole('heading', {
+    name: 'Tenant users',
+    exact: true,
+  })
+  await followTenantLink(page, usersLink, /^\/tenants\/[^/]+\/users$/, heading)
 }
 
 export async function openTenantServicesPage(
@@ -81,31 +85,54 @@ export async function openTenantServicesPage(
   const servicesLink = page
     .getByRole('link')
     .filter({ has: page.getByText(tenantName, { exact: true }) })
-  await followTenantLink(page, servicesLink, /^\/tenants\/[^/]+\/services$/)
   // The heading depends on the environment's services and the tenant's roles.
-  await expect(
-    page.getByRole('heading', {
-      name: /^(Connected services|Add your first connected service|No connected services have been added)$/,
-    }),
-  ).toBeVisible({ timeout: 15_000 })
+  const heading = page.getByRole('heading', {
+    name: /^(Connected services|Add your first connected service|No connected services have been added)$/,
+  })
+  await followTenantLink(
+    page,
+    servicesLink,
+    /^\/tenants\/[^/]+\/services$/,
+    heading,
+  )
 }
 
 async function followTenantLink(
   page: Page,
   link: Locator,
   expectedPath: RegExp,
+  ready: Locator,
 ): Promise<void> {
   const href = await link.getAttribute('href')
   expect(href).toMatch(expectedPath)
   const destination = new URL(href!, page.url())
-  await link.click()
-  await expect(page).toHaveURL(destination.href, { timeout: 15_000 })
+  await retryPageOpening(page, destination.href, async (attempt) => {
+    if (attempt === 0) {
+      await link.click()
+    } else {
+      // A failed lazy import can be cached until a new document is loaded.
+      await page.goto(destination.href)
+    }
+    await expect(page).toHaveURL(destination.href, { timeout: 15_000 })
+    await expect(ready).toBeVisible({ timeout: 15_000 })
+  })
 }
 
 export async function openAppPage(
   page: Page,
   path: string,
   ready: Locator,
+): Promise<void> {
+  await retryPageOpening(page, path, async () => {
+    await page.goto(path)
+    await expect(ready).toBeVisible({ timeout: 15_000 })
+  })
+}
+
+async function retryPageOpening(
+  page: Page,
+  destination: string,
+  open: (attempt: number) => Promise<void>,
 ): Promise<void> {
   let startupNetworkFailed = false
   const trackStartupFailure = (request: Request) => {
@@ -127,12 +154,14 @@ export async function openAppPage(
     for (let attempt = 0; attempt < 3; attempt++) {
       startupNetworkFailed = false
       try {
-        await page.goto(path)
-        await expect(ready).toBeVisible({ timeout: 15_000 })
+        await open(attempt)
         // A page can render after catching a failed data load (such as roles).
         // Reload only read requests; never replay form submissions.
-        if (startupNetworkFailed)
-          throw new Error(`A startup request failed while opening ${path}`)
+        if (startupNetworkFailed) {
+          throw new Error(
+            `A startup request failed while opening ${destination}`,
+          )
+        }
         return
       } catch (error) {
         // Retry only connection failures while opening a page, before any writes.
