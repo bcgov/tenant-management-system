@@ -118,18 +118,6 @@ async function followTenantLink(
   })
 }
 
-async function followTenantLink(
-  page: Page,
-  link: Locator,
-  expectedPath: RegExp,
-): Promise<void> {
-  const href = await link.getAttribute('href')
-  expect(href).toMatch(expectedPath)
-  const destination = new URL(href!, page.url())
-  await link.click()
-  await expect(page).toHaveURL(destination.href, { timeout: 15_000 })
-}
-
 export async function openAppPage(
   page: Page,
   path: string,
