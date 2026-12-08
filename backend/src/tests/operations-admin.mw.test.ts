@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { checkOperationsAdmin } from '../common/operations-admin.mw'
 import { config } from '../services/config.service'
+import * as metrics from '../common/metrics'
 
 const TMS_AUDIENCE = 'tms-audience'
 
@@ -46,6 +47,20 @@ describe('checkOperationsAdmin', () => {
 
     expect(res.status).toHaveBeenCalledWith(403)
     expect(next).not.toHaveBeenCalled()
+  })
+
+  it('counts a denied request as needing the operations admin role', () => {
+    const countRefusedRequest = jest.spyOn(metrics, 'countRefusedRequest')
+    const req = {
+      decodedJwt: { aud: TMS_AUDIENCE, client_roles: [] },
+    } as unknown as Request
+
+    checkOperationsAdmin(req, res, next)
+
+    expect(countRefusedRequest).toHaveBeenCalledWith(
+      'operations_admin_required',
+    )
+    countRefusedRequest.mockRestore()
   })
 
   it('denies the request when the role comes from a token for another service', () => {

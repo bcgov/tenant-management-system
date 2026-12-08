@@ -20,8 +20,8 @@ spec:
       annotations:
         rollme: {{ randAlphaNum 5 | quote }}
         prometheus.io/scrape: 'true'
-        prometheus.io/port: '3000'
-        prometheus.io/path: '/api/metrics'
+        prometheus.io/port: '8500'
+        prometheus.io/path: '/metrics'
       labels:
         {{- include "backend.labels" . | nindent 8 }}
     spec:
@@ -120,6 +120,9 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.backend.service.targetPort }}
+              protocol: TCP
+            - name: metrics
+              containerPort: 8500
               protocol: TCP
           startupProbe:
             httpGet:
