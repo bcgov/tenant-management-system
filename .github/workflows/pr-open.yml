@@ -61,6 +61,7 @@ jobs:
     uses: ./.github/workflows/gold-dev.yml
     secrets: inherit
     with:
+      autoscaling: false # Disable autoscaling for sandbox deploys
       dr_enabled: false
       release_name: cstar-${{ github.event.number }}
       tag: ${{ github.event.number }}
