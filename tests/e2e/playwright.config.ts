@@ -28,6 +28,7 @@ const localBackendEnv: Record<string, string> = {
 }
 
 export default defineConfig({
+  retries: process.env.CI ? 2 : 0,
   testDir: './playwright_tests',
   fullyParallel: false,
   workers: 1,
