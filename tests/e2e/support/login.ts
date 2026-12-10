@@ -1,3 +1,4 @@
+
 import { expect, type Page } from '@playwright/test'
 import { authenticator } from '@otplib/preset-default'
 
@@ -32,18 +33,54 @@ export async function login(page: Page) {
   await page.fill('input[name="otc"]', token)
   await page.click('input[type="submit"]')
 
-  const tenantsUrl = /\/tenants(?:[?#].*)?$/
   const staySignedInButton = page.locator('#idSIButton9')
+
+  // Wait for authentication to complete.
   await Promise.race([
-    page.waitForURL(tenantsUrl, { timeout: 60_000 }),
-    staySignedInButton.waitFor({ state: 'visible', timeout: 60_000 }),
+    expect(
+      page.getByRole('button', { name: 'User menu' }),
+    ).toBeVisible({ timeout: 60_000 }),
+
+    staySignedInButton.waitFor({
+      state: 'visible',
+      timeout: 60_000,
+    }),
   ])
 
+  // Handle Microsoft's Stay signed in prompt if displayed.
   if (await staySignedInButton.isVisible().catch(() => false)) {
     await staySignedInButton.click()
   }
 
-  await page.waitForURL(tenantsUrl, { timeout: 60_000 })
+  // Confirm the authenticated CSTAR application has loaded.
+  await expect(
+    page.getByRole('button', { name: 'User menu' }),
+  ).toBeVisible({ timeout: 30_000 })
+
+  // Navigate to tenants, retrying once on failure.
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await page.goto('/tenants', {
+        waitUntil: 'domcontentloaded',
+        timeout: 30_000,
+      })
+
+      await expect(page).toHaveURL(/\/tenants(?:[?#].*)?$/, {
+        timeout: 15_000,
+      })
+
+      console.log(`Successfully navigated to /tenants (attempt ${attempt})`)
+      return
+    } catch (error) {
+      if (attempt === 2) {
+        throw error
+      }
+
+      console.warn(
+        'Navigation to /tenants failed. Retrying once...',
+      )
+    }
+  }
 }
 
 // Keycloak / mock OIDC E2E login
@@ -75,6 +112,7 @@ export async function loginE2E(page: Page) {
   const nextButton = page
     .getByRole('button', { name: /next|sign in|continue/i })
     .first()
+
   if (
     !(await passwordField.isVisible()) &&
     (await nextButton.isVisible().catch(() => false))
@@ -92,3 +130,4 @@ export async function loginE2E(page: Page) {
   await expect(submitButton).toBeVisible({ timeout: 30000 })
   await submitButton.click()
 }
+
