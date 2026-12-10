@@ -19,10 +19,10 @@ import { isVuetifyDisabled } from '@/__tests__/__helpers__/vuetify'
 import TenantUserTable from '@/components/tenant/TenantUserTable.vue'
 import { toUserId, type User } from '@/models/user.model'
 
-vi.mock('@/components/tenant/RoleDialog.vue', () => ({
+vi.mock('@/components/tenant/TenantUserRoleDialog.vue', () => ({
   default: {
     emits: ['update:modelValue', 'roles-changed'],
-    name: 'RoleDialog',
+    name: 'TenantUserRoleDialog',
     props: ['modelValue', 'roles', 'user'],
     template:
       '<div v-if="modelValue" data-testid="role-dialog">' +
@@ -455,7 +455,7 @@ describe('TenantUserTable', () => {
   })
 
   describe('Edit Tenant Roles action', () => {
-    it('opens the RoleDialog for the selected user', async () => {
+    it('opens the TenantUserRoleDialog for the selected user', async () => {
       const user = userEvent.setup()
       const users = [
         makeUserIdir({
