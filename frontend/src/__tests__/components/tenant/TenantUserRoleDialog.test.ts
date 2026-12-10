@@ -29,6 +29,7 @@ const userAdmin = makeRoleUserAdmin({ id: toRoleId('user-admin-id') })
 const allRoles = [serviceUser, tenantOwner, userAdmin]
 
 function renderComponent(props: {
+  isSoleTenantOwner?: boolean
   modelValue?: boolean
   roles?: Role[]
   user: User
@@ -36,6 +37,7 @@ function renderComponent(props: {
   return render(TenantUserRoleDialog, {
     global: { plugins: [vuetify] },
     props: {
+      isSoleTenantOwner: false,
       modelValue: true,
       roles: allRoles,
       ...props,
@@ -142,6 +144,19 @@ describe('TenantUserRoleDialog', () => {
         }),
       ).not.toBeChecked()
     })
+
+    it('disables the sole tenant owner role', () => {
+      renderComponent({
+        isSoleTenantOwner: true,
+        user: makeUserIdir({ roles: [tenantOwner] }),
+      })
+
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.TENANT_OWNER.title} role`,
+        }),
+      ).toBeDisabled()
+    })
   })
 
   describe('select all', () => {
@@ -185,6 +200,34 @@ describe('TenantUserRoleDialog', () => {
           screen.getByRole('checkbox', { name: `${role.title} role` }),
         ).not.toBeChecked()
       }
+    })
+
+    it('preserves the sole tenant owner when deselecting all', async () => {
+      const user = userEvent.setup()
+
+      renderComponent({
+        isSoleTenantOwner: true,
+        user: makeUserIdir({ roles: [tenantOwner, serviceUser, userAdmin] }),
+      })
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Select all roles' }),
+      )
+
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.TENANT_OWNER.title} role`,
+        }),
+      ).toBeChecked()
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.SERVICE_USER.title} role`,
+        }),
+      ).not.toBeChecked()
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.USER_ADMIN.title} role`,
+        }),
+      ).not.toBeChecked()
     })
 
     it('is indeterminate when only some roles are checked', () => {
