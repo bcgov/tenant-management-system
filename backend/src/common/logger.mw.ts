@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
 import logger from '../common/logger'
-import { RoutesConstants } from './routes.constants'
-import { getRequestCaller } from './request-caller'
+import { getRequestCaller, isHealthCheck } from './request-caller'
 
 type ResponseWithLoggingFlag = Response & { _loggedResponse?: boolean }
 
@@ -11,16 +10,7 @@ export const requestLoggingMiddleware = (
   next: NextFunction,
 ) => {
   const startTime = Date.now()
-  const rawPath =
-    req.originalUrl?.split('?')[0] || req.url?.split('?')[0] || req.path
-  if (
-    rawPath === RoutesConstants.HEALTH ||
-    rawPath === '/health' ||
-    rawPath === `/api${RoutesConstants.HEALTH}` ||
-    rawPath.startsWith(RoutesConstants.HEALTH + '/') ||
-    rawPath.startsWith('/health/') ||
-    rawPath.startsWith(`/api${RoutesConstants.HEALTH}/`)
-  ) {
+  if (isHealthCheck(req)) {
     return next()
   }
 

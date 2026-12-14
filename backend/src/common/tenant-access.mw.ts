@@ -7,6 +7,7 @@ import { config } from '../services/config.service'
 import { TMSConstants } from './tms.constants'
 import { hasOperationsAdminRole } from './operations-admin.mw'
 import { getSecurityCaller } from './request-caller'
+import { countOpsAdminOverride, countRefusedRequest } from './metrics'
 
 const ROLE_LABELS: Record<string, string> = {
   [TMSConstants.TENANT_OWNER]: 'Tenant Owner',
@@ -107,6 +108,7 @@ const allowOpsAdminOverride = async (
     method: req.method,
     route: req.route?.path,
   })
+  countOpsAdminOverride(req.route?.path)
   return true
 }
 
@@ -160,6 +162,7 @@ const handleAccessError = (
     route: req.route?.path,
     ...getSecurityCaller(req),
   })
+  countRefusedRequest('tenant_access_denied')
   sendErrorResponse(
     res,
     'Authorization Failure',

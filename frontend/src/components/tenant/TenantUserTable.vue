@@ -9,7 +9,7 @@ import {
 } from '@mdi/js'
 import { computed, ref } from 'vue'
 
-import RoleDialog from '@/components/tenant/RoleDialog.vue'
+import TenantUserRoleDialog from '@/components/tenant/TenantUserRoleDialog.vue'
 import SimpleDialog from '@/components/ui/SimpleDialog.vue'
 import { type Role, type RoleId } from '@/models/role.model'
 import { type User, type UserId } from '@/models/user.model'
@@ -319,7 +319,7 @@ const showRemoveUserDialog = (user: User) => {
     </template>
   </v-data-table>
 
-  <RoleDialog
+  <TenantUserRoleDialog
     v-if="modifyingUser"
     v-model="editRolesDialogVisible"
     :roles="roles"

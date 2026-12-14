@@ -6,6 +6,7 @@ import { requestLoggingMiddleware } from './common/logger.mw'
 import { addRequestIdHeader } from './common/request-id-header.mw'
 import logger from './common/logger'
 import { checkCors } from './common/cors.mw'
+import { captureRequestMetrics } from './common/metrics'
 import swaggerUi from 'swagger-ui-express'
 import { load } from 'js-yaml'
 import fs from 'fs'
@@ -26,6 +27,7 @@ export default class App {
     this.app.use(rTracer.expressMiddleware())
     this.app.use(addRequestIdHeader)
     this.app.use(requestLoggingMiddleware)
+    this.app.use(captureRequestMetrics)
 
     this.app.use(checkCors(allowedOrigins))
 

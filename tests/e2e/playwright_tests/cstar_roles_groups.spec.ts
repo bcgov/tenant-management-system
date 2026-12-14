@@ -3,6 +3,7 @@ import { type BrowserContext, type Page } from '@playwright/test'
 import {
   test,
   expect,
+  openTenantGroupsPage,
   openTenantsPage,
   openTenantServicesPage,
   openTenantUsersPage,
@@ -86,10 +87,7 @@ test.describe.serial('Landing page tests', () => {
     test.setTimeout(90_000)
     const page = sharedPage
     const groupName = `My Test Group ${Date.now()}`
-    await page.getByRole('link', { name: 'Groups', exact: true }).click()
-    await expect(page).toHaveURL(/\/tenants\/[^/]+\/groups$/, {
-      timeout: 30_000,
-    })
+    await openTenantGroupsPage(page)
     const groupsPath = new URL(page.url()).pathname
     await page.getByRole('button', { name: 'Create a group' }).click()
     const createDialog = page.getByRole('dialog')

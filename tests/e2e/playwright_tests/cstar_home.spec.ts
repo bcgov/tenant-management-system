@@ -13,6 +13,14 @@ import {
 let sharedPage: Page
 let sharedContext: BrowserContext
 
+function tenantStatValue(page: Page, label: 'Users' | 'Groups') {
+  return page
+    .locator('.v-sheet:has(> pre.description)')
+    .locator('hgroup')
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .locator('.p-label + p')
+}
+
 test.beforeAll(async ({ browser }, testInfo) => {
   test.setTimeout(90_000)
   sharedContext = await browser.newContext({
@@ -42,6 +50,16 @@ test.describe.serial('Landing page tests', () => {
   }) => {
     const approvedTenantName = await getOrCreateApprovedTenant(sharedPage)
     await openTenantServicesPage(sharedPage, approvedTenantName)
+  })
+  test('Shows the users and groups counts for a newly approved tenant', async () => {
+    await sharedPage
+      .getByRole('button', { name: 'Expand tenant details' })
+      .click()
+    await expect(tenantStatValue(sharedPage, 'Users')).toHaveText('1')
+    await expect(tenantStatValue(sharedPage, 'Groups')).toHaveText('0')
+    await sharedPage
+      .getByRole('button', { name: 'Collapse tenant details' })
+      .click()
   })
   test('Checks the tenant users page', async () => {
     test.setTimeout(60_000)
@@ -246,6 +264,10 @@ test.describe.serial('Landing page tests', () => {
     await expect(tenantRow.locator('td').nth(3)).toContainText('IDIR')
     const rolesCell = tenantRow.locator('td').nth(4)
     await expect(rolesCell).toContainText(/Service user/i)
+    await sharedPage
+      .getByRole('button', { name: 'Expand tenant details' })
+      .click()
+    await expect.soft(tenantStatValue(sharedPage, 'Users')).toHaveText('2')
     // Remove added user
     const menuButton = sharedPage.getByRole('button', {
       name: `Open menu for ${idirTestUser.attributes.display_name[0]}`,
@@ -275,6 +297,7 @@ test.describe.serial('Landing page tests', () => {
     await expect(tenantRow).toHaveCount(0)
 
     await expect(tenantRows).toHaveCount(1)
+    await expect(tenantStatValue(sharedPage, 'Users')).toHaveText('1')
     const updatedTenantRow = tenantRows.nth(0)
     await expect(updatedTenantRow.locator('td').nth(0)).toHaveText('CHEFS')
     await expect(updatedTenantRow.locator('td').nth(1)).toHaveText('Testing')

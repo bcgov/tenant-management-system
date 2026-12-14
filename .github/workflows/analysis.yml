@@ -33,7 +33,7 @@ jobs:
         ports:
           - 5432:5432
     steps:
-      - uses: bcgov/actions/test-and-analyse@01c3fa1c94c8ccea526ce718b40d8a93bb0a2279 # v0.16.0
+      - uses: bcgov/actions/test-and-analyse@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
         with:
           commands: |
             npm ci
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - uses: bcgov/actions/test-and-analyse@01c3fa1c94c8ccea526ce718b40d8a93bb0a2279 # v0.16.0
+      - uses: bcgov/actions/test-and-analyse@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
         with:
           commands: |
             npm ci

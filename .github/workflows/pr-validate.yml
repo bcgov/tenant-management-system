@@ -18,10 +18,8 @@ jobs:
 
     steps:
       - name: Validate PR
-        uses: bcgov/actions/pr-validate@01c3fa1c94c8ccea526ce718b40d8a93bb0a2279 # v0.16.0
+        uses: bcgov/actions/pr-validate@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
         with:
-          runner_labels: |
-            bcgov-azure-lz-live-github-managed-runner
           markdown: |
             ---
 

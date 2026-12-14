@@ -3,6 +3,7 @@ import logger from './logger'
 import { sendErrorResponse } from './error.handler'
 import { config } from '../services/config.service'
 import { getSecurityCaller } from './request-caller'
+import { countRefusedRequest } from './metrics'
 
 const OPERATIONS_ADMIN_ROLE = 'TMS.OPERATIONS_ADMIN'
 
@@ -29,6 +30,7 @@ export const checkOperationsAdmin = (
         ...getSecurityCaller(req),
       },
     )
+    countRefusedRequest('operations_admin_required')
 
     sendErrorResponse(
       res,

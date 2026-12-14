@@ -2,6 +2,7 @@ import request from 'supertest'
 import express from 'express'
 import { checkJwt, extractOidcSub, jwtErrorHandler } from '../common/auth.mw'
 import logger from '../common/logger'
+import * as metrics from '../common/metrics'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { config } from '../services/config.service'
 import { sharedServiceRepository } from '../repositories/shared-service.repository'
@@ -183,6 +184,15 @@ describe('when the URL names a user', () => {
         'Access denied - the requested user does not match the token user',
       statusCode: 403,
     })
+  })
+
+  it('counts the refusal by its reason', async () => {
+    const countRefusedRequest = jest.spyOn(metrics, 'countRefusedRequest')
+
+    await request(createApp('/users/:ssoUserId')).get('/users/SOMEONEELSE')
+
+    expect(countRefusedRequest).toHaveBeenCalledWith('user_mismatch')
+    countRefusedRequest.mockRestore()
   })
 
   it('lets an admin route skip that check', async () => {

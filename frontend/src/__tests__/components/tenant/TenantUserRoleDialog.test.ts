@@ -15,7 +15,7 @@ import {
   makeUserIdir,
 } from '@/__tests__/__factories__'
 
-import RoleDialog from '@/components/tenant/RoleDialog.vue'
+import TenantUserRoleDialog from '@/components/tenant/TenantUserRoleDialog.vue'
 import { type Role, type RoleId, toRoleId } from '@/models/role.model'
 import { type User } from '@/models/user.model'
 import { ROLES } from '@/utils/constants'
@@ -33,7 +33,7 @@ function renderComponent(props: {
   roles?: Role[]
   user: User
 }) {
-  return render(RoleDialog, {
+  return render(TenantUserRoleDialog, {
     global: { plugins: [vuetify] },
     props: {
       modelValue: true,
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('RoleDialog', () => {
+describe('TenantUserRoleDialog', () => {
   describe('rendering', () => {
     it('shows the title', () => {
       renderComponent({ user: makeUserIdir() })

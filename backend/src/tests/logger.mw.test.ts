@@ -32,6 +32,18 @@ describe('requestLoggingMiddleware', () => {
     expect(mockLoggerInfo).not.toHaveBeenCalled()
   })
 
+  it.each(['/health', '/api/v1/health', '/v1/health/db'])(
+    'skips logging for the health check path %s',
+    (path) => {
+      const req = { originalUrl: path, method: 'GET' } as Request
+
+      requestLoggingMiddleware(req, res, next)
+      res.send('ok')
+
+      expect(mockLoggerInfo).not.toHaveBeenCalled()
+    },
+  )
+
   it('logs a completed request once the response is sent', () => {
     const req = { originalUrl: '/v1/tenants', method: 'GET' } as Request
 

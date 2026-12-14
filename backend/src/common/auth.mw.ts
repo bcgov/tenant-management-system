@@ -10,6 +10,7 @@ import { sendErrorResponse } from './error.handler'
 import { sharedServiceRepository } from '../repositories/shared-service.repository'
 import { SharedService } from '../entities/SharedService'
 import { getSecurityCaller } from './request-caller'
+import { countRefusedRequest } from './metrics'
 
 const sendUnauthorized = (res: Response, message: string) => {
   return sendErrorResponse(res, 'Unauthorized', message, 401, 'Unauthorized')
@@ -65,9 +66,10 @@ const getAuthenticationFailureReason = (error: JwtValidationError): string => {
 const logRefusal = (
   req: Request,
   message: string,
-  meta: Record<string, unknown> = {},
+  meta: { reason: string } & Record<string, unknown>,
 ) => {
   logger.warn(message, { ...meta, ...getSecurityCaller(req) })
+  countRefusedRequest(meta.reason)
 }
 
 const logJwtValidationError = (

@@ -3,6 +3,7 @@ import { checkTenantAccess } from '../common/tenant-access.mw'
 import { tenantRepository } from '../repositories/tenant.repository'
 import { config } from '../services/config.service'
 import logger from '../common/logger'
+import * as metrics from '../common/metrics'
 
 jest.mock('../repositories/tenant.repository')
 jest.mock('../common/db.connection', () => ({
@@ -53,6 +54,20 @@ describe('checkTenantAccess', () => {
 
     expect(res.status).toHaveBeenCalledWith(403)
     expect(next).not.toHaveBeenCalled()
+  })
+
+  it('counts a denied request as a tenant access refusal', async () => {
+    const countRefusedRequest = jest.spyOn(metrics, 'countRefusedRequest')
+    mockRepository.checkUserTenantAccess.mockResolvedValue(false)
+    const req = {
+      params: { tenantId: 'tenant-1' },
+      decodedJwt: { idir_user_guid: 'user-1' },
+    } as unknown as Request
+
+    await checkTenantAccess()(req, res, next)
+
+    expect(countRefusedRequest).toHaveBeenCalledWith('tenant_access_denied')
+    countRefusedRequest.mockRestore()
   })
 
   it('denies the request when there is no user id on the token', async () => {
@@ -175,6 +190,15 @@ describe('checkTenantAccess', () => {
         method: 'POST',
         route: '/v1/tenants/:tenantId/groups',
       })
+    })
+
+    it('counts the override by route', async () => {
+      const countOverride = jest.spyOn(metrics, 'countOpsAdminOverride')
+
+      await checkTenantAccess(ownerRoles)(opsAdminRequest(), res, next)
+
+      expect(countOverride).toHaveBeenCalledWith('/v1/tenants/:tenantId/groups')
+      countOverride.mockRestore()
     })
 
     it('does not use the override when the operations admin is a member with the right role', async () => {
