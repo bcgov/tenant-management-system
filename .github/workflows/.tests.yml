@@ -41,7 +41,7 @@ jobs:
     name: Integration
     permissions:
       checks: write
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -90,7 +90,7 @@ jobs:
           docker compose -f docker-compose.yml down
         working-directory: tests/integration
 
-      - uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+      - uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         if: always()
         with:
           name: Integration Tests
@@ -108,12 +108,12 @@ jobs:
     defaults:
       run:
         working-directory: tests/e2e
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         name: Checkout
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         name: Setup Node
         with:
           node-version-file: '.nvmrc'
@@ -148,19 +148,30 @@ jobs:
         if: failure()
         with:
           name: playwright-screenshots
-          path: tests/e2e/test-results
+          path: |
+            tests/e2e/test-results
+            !tests/e2e/test-results/**/*.webm
+          retention-days: 7
+
+      - name: Upload Playwright videos
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: playwright-videos
+          path: tests/e2e/test-results/**/*.webm
+          if-no-files-found: ignore
           retention-days: 7
 
   load-tests:
     name: Load
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     strategy:
       matrix:
         name: [backend, frontend]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: grafana/setup-k6-action@43b9fc21641a76002687994433dd586f56e791b1 # v1.2.2
-      - uses: grafana/run-k6-action@4082a08c7e40cf6d65863911077dfb60ae0a4f04 # v1.5.0
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+      - uses: grafana/run-k6-action@54385d2a25c222a08b4a3aec6b653b8fb370a1ed # v1.6.0
         env:
           BACKEND_URL: https://${{ env.PREFIX }}.${{ env.DOMAIN }}/api
           FRONTEND_URL: https://${{ env.PREFIX }}.${{ env.DOMAIN }}

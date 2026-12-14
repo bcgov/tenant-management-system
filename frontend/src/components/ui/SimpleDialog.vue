@@ -2,7 +2,7 @@
 import ButtonPrimary from '@/components/ui/ButtonPrimary.vue'
 import ButtonSecondary from '@/components/ui/ButtonSecondary.vue'
 
-export type DialogButton = {
+type DialogButton = {
   action: string
   text: string
   type?: 'primary' | 'secondary'
@@ -12,11 +12,7 @@ export type DialogButton = {
 
 withDefaults(
   defineProps<{
-    buttons?: {
-      action: string
-      text: string
-      type?: 'primary' | 'secondary'
-    }[]
+    buttons?: DialogButton[]
     maxWidth?: number
     message: string
     modelValue: boolean

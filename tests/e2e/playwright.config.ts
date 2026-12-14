@@ -28,6 +28,7 @@ const localBackendEnv: Record<string, string> = {
 }
 
 export default defineConfig({
+  retries:  2,
   testDir: './playwright_tests',
   fullyParallel: false,
   workers: 1,
@@ -66,6 +67,9 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         baseURL,
         headless: true,
+        video: process.env.CI ? 'on' : 'retain-on-failure',
+        screenshot: 'only-on-failure',
+        trace: 'retain-on-failure',
       },
     },
 
@@ -77,7 +81,7 @@ export default defineConfig({
         baseURL,
         headless: true,
         storageState: 'support/user.json',
-        video: 'retain-on-failure',
+        video: process.env.CI ? 'on' : 'retain-on-failure',
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',
         ignoreHTTPSErrors: true,

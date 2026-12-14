@@ -20,8 +20,8 @@ spec:
       annotations:
         rollme: {{ randAlphaNum 5 | quote }}
         prometheus.io/scrape: 'true'
-        prometheus.io/port: '3000'
-        prometheus.io/path: '/api/metrics'
+        prometheus.io/port: '8500'
+        prometheus.io/path: '/metrics'
       labels:
         {{- include "backend.labels" . | nindent 8 }}
     spec:
@@ -121,6 +121,9 @@ spec:
             - name: http
               containerPort: {{ .Values.backend.service.targetPort }}
               protocol: TCP
+            - name: metrics
+              containerPort: 8500
+              protocol: TCP
           startupProbe:
             httpGet:
               path: /v1/health
@@ -151,13 +154,11 @@ spec:
             initialDelaySeconds: 15
             periodSeconds: 30
             timeoutSeconds: 5
-          resources: # this is optional
+          resources:
             requests:
-              cpu: 5m
+              cpu: {{ .Values.backend.resources.requests.cpu }}
+              memory: {{ .Values.backend.resources.requests.memory }}
               ephemeral-storage: 500Mi
-              memory: 200Mi
-            limits:
-              memory: 8Gi
       {{- with .Values.backend.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

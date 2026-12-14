@@ -67,7 +67,7 @@ jobs:
       packages: backend frontend migrations
       target: ${{ github.event.number || inputs.target }}
 
-  cleanup-db-gold-dev: # TODO move it off to another action later.
+  cleanup-db-gold-dev:
     name: Remove DB User from Crunchy
     environment: gold-dev
     runs-on: ubuntu-26.04
@@ -76,7 +76,7 @@ jobs:
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@4ad9f97c20e0e00454bfd35e54537ee8622fa166 # v0.7.0
+      - uses: bcgov/actions-openshift/crunchy@28318bca9a41c2b87533eeac7079b9ed1d7e8e73 # v0.12.0
         name: Remove PR Specific User
         with:
           release_name: cstar-db
@@ -86,7 +86,7 @@ jobs:
           oc_token: ${{ env.oc_token }}
           oc_server: ${{ env.oc_server }}
 
-  cleanup-db-golddr-dev: # TODO move it off to another action later.
+  cleanup-db-golddr-dev:
     if: github.event_name != 'pull_request'
     name: Remove DB User from Crunchy
     environment: golddr-dev
@@ -96,7 +96,7 @@ jobs:
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@4ad9f97c20e0e00454bfd35e54537ee8622fa166 # v0.7.0
+      - uses: bcgov/actions-openshift/crunchy@28318bca9a41c2b87533eeac7079b9ed1d7e8e73 # v0.12.0
         name: Remove PR Specific User
         with:
           release_name: cstar-db

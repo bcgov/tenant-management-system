@@ -44,7 +44,7 @@ export const groupService = {
           firstName: user.ssoUser.firstName,
           // Force the idpType to be idir when it is azureidir, for the specific
           // case of the current user adding themselves when creating a group.
-          // TODO: this is hacky but the backend doesn't handle our own IdP.
+          // This is hacky but the backend doesn't handle our own IdP.
           idpType:
             user.ssoUser.idpType === 'azureidir'
               ? 'idir'

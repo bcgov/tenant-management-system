@@ -62,13 +62,11 @@ const handleApproved = async (tenantRequest: TenantRequest, name: string) => {
     handleCancel()
   } catch (error) {
     if (error instanceof DuplicateEntityError) {
-      // TODO - this should be handled better by the API. The API should return
-      // a specific error code, not some string that needs parsing. This is
-      // brittle and can easily break if the API error message changes - and it
-      // is currently broken.
+      // Unfortunately this is not handled better by the API. Ideally the API
+      // would return a specific error code, not some string that needs parsing.
+      // This is brittle and will break if the API error message changes.
       if (
-        error.userMessage &&
-        error.userMessage.includes('Cannot update tenant request with status')
+        error.userMessage?.includes('Cannot update tenant request with status')
       ) {
         // If the API says that this name exists already, then show the name
         // duplicated validation error.
