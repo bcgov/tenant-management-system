@@ -40,10 +40,6 @@ test.describe.serial('Landing page tests', () => {
     await tenantName.fill(tenantNameValue)
 
     await expect(
-      sharedPage.locator('[data-testid="button-secondary"]'),
-    ).toContainText('Cancel')
-
-    await expect(
       sharedPage.getByRole('button', { name: 'Cancel' }),
     ).toBeEnabled()
 
