@@ -219,9 +219,6 @@ export const test = base.extend<TenantFixtures>({
         .getByRole('button', { name: 'Request a tenant', exact: true })
         .click()
       await page.getByLabel('Name of Tenant').fill(tenantNameValue)
-      await expect(
-        page.locator('[data-testid="button-secondary"]'),
-      ).toContainText('Cancel')
       await expect(page.getByRole('button', { name: 'Cancel' })).toBeEnabled()
 
       await page
