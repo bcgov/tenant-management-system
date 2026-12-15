@@ -42,9 +42,9 @@ crunchy: # enable it for TEST and PROD, for PR based pipelines simply use single
         prometheus.io/scrape: 'true'
         prometheus.io/port: '9187'
     dataVolumeClaimSpec:
-      storage: 1Gi
+      storage: 0.5Gi
       storageClassName: netapp-block-standard
-      walStorage: 2.0Gi
+      walStorage: 0.5Gi
 
     requests:
       cpu: 50m
@@ -79,7 +79,7 @@ crunchy: # enable it for TEST and PROD, for PR based pipelines simply use single
       incrementalBackupSchedule:  0 0,4,12,16,20 * * * 
       volume:
         accessModes: "ReadWriteOnce"
-        storage: 1.5Gi
+        storage: 0.5Gi
         storageClassName: netapp-file-backup
     s3:
       enabled: true # if enabled, below must be provided
