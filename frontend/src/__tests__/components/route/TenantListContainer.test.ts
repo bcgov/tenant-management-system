@@ -79,6 +79,10 @@ const renderComponent = () => {
       plugins: [vuetify],
       stubs: {
         LoadingWrapper: { template: '<div><slot /></div>' },
+        RouterLink: {
+          props: ['to'],
+          template: '<a :href="to"><slot /></a>',
+        },
         TenantRequestDialog: tenantRequestDialogStub,
       },
     },

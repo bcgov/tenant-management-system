@@ -275,9 +275,12 @@ test.describe.serial('Landing page tests', () => {
     await expect(menuButton).toBeEnabled()
     await menuButton.click()
     await sharedPage.getByText('Remove user', { exact: true }).click()
-    const cancelButton = sharedPage.getByTestId('button-cancel')
+    const cancelButton = sharedPage.getByRole('button', { name: 'Cancel' })
     await expect(cancelButton).toBeEnabled()
-    const removeButton = sharedPage.getByTestId('button-remove')
+    const removeButton = sharedPage.getByRole('button', {
+      exact: true,
+      name: 'Remove user',
+    })
     await expect(removeButton).toBeEnabled()
     const [removeResponse] = await Promise.all([
       sharedPage.waitForResponse(

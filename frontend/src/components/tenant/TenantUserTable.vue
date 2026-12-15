@@ -322,6 +322,10 @@ const showRemoveUserDialog = (user: User) => {
   <TenantUserRoleDialog
     v-if="modifyingUser"
     v-model="editRolesDialogVisible"
+    :is-sole-tenant-owner="
+      !moreThanOneTenantOwner &&
+      modifyingUser.roles.some((r) => r.name === ROLES.TENANT_OWNER.value)
+    "
     :roles="roles"
     :user="modifyingUser"
     @roles-changed="handleRolesChanged"

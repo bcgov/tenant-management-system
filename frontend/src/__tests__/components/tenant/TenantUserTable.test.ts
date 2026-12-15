@@ -23,9 +23,10 @@ vi.mock('@/components/tenant/TenantUserRoleDialog.vue', () => ({
   default: {
     emits: ['update:modelValue', 'roles-changed'],
     name: 'TenantUserRoleDialog',
-    props: ['modelValue', 'roles', 'user'],
+    props: ['isSoleTenantOwner', 'modelValue', 'roles', 'user'],
     template:
-      '<div v-if="modelValue" data-testid="role-dialog">' +
+      '<div v-if="modelValue" data-testid="role-dialog" ' +
+      ':data-sole-owner="String(isSoleTenantOwner)">' +
       '{{ user.ssoUser.firstName }} {{ user.ssoUser.lastName }}' +
       '<button data-testid="close-role-dialog" ' +
       '@click="$emit(\'update:modelValue\', false)">Close</button>' +
@@ -484,6 +485,41 @@ describe('TenantUserTable', () => {
 
       expect(screen.getByTestId('role-dialog')).toHaveTextContent(
         'firstNameB lastNameB',
+      )
+    })
+
+    it('identifies the sole tenant owner', async () => {
+      const user = userEvent.setup()
+      const users = [makeUserIdir({ roles: [makeRoleTenantOwner()] })]
+
+      renderComponent({ isUserAdmin: true, users })
+      await user.click(
+        screen.getByLabelText(`Open menu for ${users[0].getName()}`),
+      )
+      await user.click(
+        screen.getByLabelText(`Edit tenant roles for ${users[0].getName()}`),
+      )
+
+      expect(screen.getByTestId('role-dialog')).toHaveAttribute(
+        'data-sole-owner',
+        'true',
+      )
+    })
+
+    it('does not identify a user as sole owner when multiple owners exist', async () => {
+      const user = userEvent.setup()
+      const users = [
+        makeUserIdir({ roles: [makeRoleTenantOwner()] }),
+        makeUserIdir({ roles: [makeRoleTenantOwner()] }),
+      ]
+
+      renderComponent({ isUserAdmin: true, users })
+      await user.click(screen.getAllByLabelText(/^Open menu for/)[0])
+      await user.click(screen.getAllByLabelText(/^Edit tenant roles for/)[0])
+
+      expect(screen.getByTestId('role-dialog')).toHaveAttribute(
+        'data-sole-owner',
+        'false',
       )
     })
 

@@ -24,7 +24,7 @@ describe('ButtonPrimary', () => {
 
   it('emits click event when clicked', async () => {
     const wrapper = mountComponent()
-    const btn = wrapper.find('[data-testid="button-primary"]')
+    const btn = wrapper.find('button')
 
     await btn.trigger('click')
 
@@ -33,7 +33,7 @@ describe('ButtonPrimary', () => {
 
   it('does not emit click event when disabled', async () => {
     const wrapper = mountComponent({ disabled: true })
-    const btn = wrapper.find('[data-testid="button-primary"]')
+    const btn = wrapper.find('button')
 
     await btn.trigger('click')
 

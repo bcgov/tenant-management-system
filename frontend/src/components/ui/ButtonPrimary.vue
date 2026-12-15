@@ -16,7 +16,6 @@ const emit = defineEmits<{
     :disabled="disabled"
     class="cstar-button-primary"
     color="primary"
-    data-testid="button-primary"
     variant="flat"
     @click="emit('click')"
   >
