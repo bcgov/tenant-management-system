@@ -2,7 +2,6 @@ name: DR Failover - Crunchy DB
 run-name: ${{ github.event.inputs.environment }} DR Failover - Crunchy DB - Step ${{ github.event.inputs.step }}
 
 on:
-  pull_request:
   workflow_dispatch:
     inputs:
       environment:
