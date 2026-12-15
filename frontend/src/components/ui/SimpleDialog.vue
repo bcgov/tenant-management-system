@@ -44,14 +44,14 @@ const handleButtonClick = (action: string) => {
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card color="background">
-      <v-card-title class="pb-3 pt-6 px-6 text-wrap" data-testid="title">
+      <v-card-title class="pb-3 pt-6 px-6 text-wrap">
         <h4 class="ma-0">{{ title }}</h4>
       </v-card-title>
       <v-card-text class="px-6 py-3">
-        <div data-testid="message">
+        <div>
           <p class="ma-0">{{ message }}</p>
         </div>
-        <div data-testid="slot">
+        <div>
           <slot />
         </div>
       </v-card-text>
@@ -60,7 +60,6 @@ const handleButtonClick = (action: string) => {
           :is="btn.type === 'primary' ? ButtonPrimary : ButtonSecondary"
           v-for="btn in buttons"
           :key="btn.action"
-          :data-testid="`button-${btn.action}`"
           :text="btn.text"
           @click="handleButtonClick(btn.action)"
         />

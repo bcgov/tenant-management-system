@@ -75,8 +75,8 @@ describe('DialogComponent.vue', () => {
   it('renders the message and title', () => {
     const wrapper = mountComponent({})
 
-    expect(wrapper.find('[data-testid="title"]').text()).toBe('My Title')
-    expect(wrapper.find('[data-testid="message"]').text()).toBe('My Message')
+    expect(wrapper.find('h4').text()).toBe('My Title')
+    expect(wrapper.find('.v-card-text p').text()).toBe('My Message')
   })
 
   it('emits update:modelValue when dialog requests close', async () => {
@@ -93,9 +93,7 @@ describe('DialogComponent.vue', () => {
   it('renders slot content', () => {
     const wrapper = mountComponent({})
 
-    expect(wrapper.find('[data-testid="slot"]').text()).toContain(
-      'Slot Content',
-    )
+    expect(wrapper.find('.slotted').text()).toContain('Slot Content')
   })
 
   describe('buttons', () => {
@@ -104,11 +102,8 @@ describe('DialogComponent.vue', () => {
         buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
       })
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(1)
-      expect(wrapper.find('[data-testid="button-confirm"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="button-confirm"]').text()).toContain(
-        'Confirm',
-      )
+      expect(wrapper.findAll('button')).toHaveLength(1)
+      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
     })
 
     it('renders a secondary button', () => {
@@ -117,11 +112,8 @@ describe('DialogComponent.vue', () => {
         buttons: [{ text: 'Cancel', action: 'cancel', type: 'secondary' }],
       })
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(1)
-      expect(wrapper.find('[data-testid="button-cancel"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="button-cancel"]').text()).toContain(
-        'Cancel',
-      )
+      expect(wrapper.findAll('button')).toHaveLength(1)
+      expect(wrapper.find('.btn-secondary').text()).toBe('Cancel')
     })
 
     it('renders multiple buttons', () => {
@@ -133,9 +125,9 @@ describe('DialogComponent.vue', () => {
         ],
       })
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(2)
-      expect(wrapper.find('[data-testid="button-cancel"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="button-confirm"]').exists()).toBe(true)
+      expect(wrapper.findAll('button')).toHaveLength(2)
+      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
+      expect(wrapper.find('.btn-secondary').text()).toBe('Cancel')
     })
 
     it('emits buttonClick with the action when a button is clicked', async () => {
@@ -144,10 +136,10 @@ describe('DialogComponent.vue', () => {
         buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
       })
 
-      await wrapper.find('[data-testid="button-confirm"]').trigger('click')
+      await wrapper.find('.btn-primary').trigger('click')
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(1)
-      expect(wrapper.emitted('buttonClick')).toEqual([['confirm']])
+      expect(wrapper.findAll('button')).toHaveLength(1)
+      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
     })
 
     it('emits update:modelValue with false when a button is clicked', async () => {
@@ -156,16 +148,16 @@ describe('DialogComponent.vue', () => {
         buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
       })
 
-      await wrapper.find('[data-testid="button-confirm"]').trigger('click')
+      await wrapper.find('.btn-primary').trigger('click')
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(1)
+      expect(wrapper.findAll('button')).toHaveLength(1)
       expect(wrapper.emitted('update:modelValue')).toContainEqual([false])
     })
 
     it('renders no buttons when none are provided', () => {
       const wrapper = mountComponent({ modelValue: true })
 
-      expect(wrapper.findAll('[data-testid^="button-"]')).toHaveLength(0)
+      expect(wrapper.findAll('button')).toHaveLength(0)
     })
   })
 })

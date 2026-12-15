@@ -67,7 +67,7 @@ jobs:
       db_user: app-${{ github.event.number }}
       params: --set global.secrets.persist=false
         --set frontend.ingress.tls=""
-
+  
   tests:
     name: Tests
     needs: [deploys-gold-dev]
