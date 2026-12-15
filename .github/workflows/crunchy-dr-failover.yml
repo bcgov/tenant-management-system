@@ -354,7 +354,7 @@ jobs:
       run: |
         TEMP_PASS=$(oc get secret "${{ env.CRUNCHY_RELEASE_NAME }}-crunchy-monitoring" -o jsonpath='{.data.password}')
         echo "::add-mask::$TEMP_PASS"
-        echo "ENCODED_PASS=$TEMP_PASS" >> $GITHUB_ENV
+        echo "ENCODED_PASS=$TEMP_PASS" >> "$GITHUB_ENV"
 
   set-monitoring-password-golddr:
     if: ${{ github.event.inputs.step == '10. Set Monitoring Password' }}
