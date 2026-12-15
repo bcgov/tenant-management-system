@@ -70,7 +70,7 @@ jobs:
   cleanup-db-gold-dev:
     name: Remove DB User from Crunchy
     environment: gold-dev
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     env:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
@@ -90,7 +90,7 @@ jobs:
     if: github.event_name != 'pull_request'
     name: Remove DB User from Crunchy
     environment: golddr-dev
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     env:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
