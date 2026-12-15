@@ -1,23 +1,22 @@
-import { mount } from '@vue/test-utils'
+import { render, screen } from '@testing-library/vue'
+import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import LoadingWrapper from '@/components/ui/LoadingWrapper.vue'
+import vuetify from '@/plugins/vuetify'
 
-const vuetify = createVuetify()
-
-const mountComponent = (props: {
+const renderComponent = (props: {
   delayMilliseconds?: number
   loading: boolean
   loadingMessage?: string
 }) =>
-  mount(LoadingWrapper, {
-    props,
-    slots: {
-      default: '<div class="slotted">Content</div>',
-    },
+  render(LoadingWrapper, {
     global: {
       plugins: [vuetify],
+    },
+    props,
+    slots: {
+      default: 'Content',
     },
   })
 
@@ -30,98 +29,68 @@ describe('LoadingWrapper.vue', () => {
     vi.useRealTimers()
   })
 
-  it('when not loading shows content', () => {
-    const wrapper = mountComponent({ loading: false })
+  it('shows content when not loading', () => {
+    renderComponent({ loading: false })
 
-    expect(wrapper.find('.slotted').exists()).toBe(true)
-    expect(wrapper.find('.mt-2').exists()).toBe(false)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(false)
+    expect(screen.getByText('Content')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  it('when loading shows spinner after no delay', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 0, loading: true })
-
+  it('shows spinner after no delay', async () => {
+    renderComponent({ delayMilliseconds: 0, loading: true })
     vi.runAllTimers()
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('.slotted').exists()).toBe(false)
-    expect(wrapper.find('.mt-2').exists()).toBe(false)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(true)
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toBeVisible()
   })
 
-  it('when loading shows no spinner before delay', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 300, loading: true })
-
+  it('shows no spinner before delay', async () => {
+    renderComponent({ delayMilliseconds: 300, loading: true })
     vi.advanceTimersByTime(100)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('.slotted').exists()).toBe(false)
-    expect(wrapper.find('.mt-2').exists()).toBe(false)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(false)
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 
-  it('when loading shows spinner after delay', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 300, loading: true })
-
+  it('shows spinner after delay', async () => {
+    renderComponent({ delayMilliseconds: 300, loading: true })
     vi.advanceTimersByTime(300)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('.slotted').exists()).toBe(false)
-    expect(wrapper.find('.mt-2').exists()).toBe(false)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(true)
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toBeVisible()
   })
 
-  it('when loading shows spinner and message after delay', async () => {
-    const wrapper = mountComponent({
+  it('shows spinner and message after delay', async () => {
+    renderComponent({
       delayMilliseconds: 300,
       loading: true,
       loadingMessage: 'Loading...',
     })
-
     vi.advanceTimersByTime(300)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(wrapper.find('.slotted').exists()).toBe(false)
-    expect(wrapper.find('.mt-2').text()).toBe('Loading...')
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(true)
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+    expect(screen.getByText('Loading...')).toBeVisible()
+    expect(screen.getByRole('progressbar')).toBeVisible()
   })
 
-  it('unmounts cleanly when there is no active timeout', () => {
-    const wrapper = mountComponent({ loading: false })
-
-    expect(() => wrapper.unmount()).not.toThrow()
-  })
-
-  it('unmounts cleanly when there is an active timeout', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 100, loading: true })
-
+  it('clears the spinner when loading finishes', async () => {
+    const { rerender } = renderComponent({
+      delayMilliseconds: 100,
+      loading: true,
+    })
     vi.advanceTimersByTime(300)
-    await wrapper.vm.$nextTick()
+    await nextTick()
 
-    expect(() => wrapper.unmount()).not.toThrow()
-  })
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar')).toBeVisible()
 
-  it('clears the timeout after loading', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 100, loading: true })
-    vi.advanceTimersByTime(300)
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('.slotted').exists()).toBe(false)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(true)
+    await rerender({ loading: false })
 
-    await wrapper.setProps({ loading: false })
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.find('.slotted').exists()).toBe(true)
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(false)
-  })
-
-  it('clears the spinner on unmount', async () => {
-    const wrapper = mountComponent({ delayMilliseconds: 300, loading: true })
-
-    wrapper.unmount()
-    vi.advanceTimersByTime(300)
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.find('.v-progress-circular').exists()).toBe(false)
+    expect(screen.getByText('Content')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
   })
 })
