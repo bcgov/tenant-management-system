@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeGroupUser,
@@ -15,22 +12,19 @@ import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import GroupMemberTable from '@/components/group/GroupMemberTable.vue'
 import { type GroupUser } from '@/models/groupuser.model'
+import vuetify from '@/plugins/vuetify'
 
 let currentAuthStore = createMockAuthStore()
 vi.mock('@/stores/useAuthStore', () => ({
   useAuthStore: () => currentAuthStore,
 }))
 
-const vuetify = createVuetify({ components, directives })
-
 function renderComponent(props: {
   isUserAdmin: boolean
   groupMembers: GroupUser[]
 }) {
   return render(GroupMemberTable, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props,
   })
 }

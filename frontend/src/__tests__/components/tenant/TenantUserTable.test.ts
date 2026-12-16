@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeRole,
@@ -18,6 +15,7 @@ import { isVuetifyDisabled } from '@/__tests__/__helpers__/vuetify'
 
 import TenantUserTable from '@/components/tenant/TenantUserTable.vue'
 import { toUserId, type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 
 vi.mock('@/components/tenant/TenantUserRoleDialog.vue', () => ({
   default: {
@@ -37,13 +35,9 @@ vi.mock('@/components/tenant/TenantUserRoleDialog.vue', () => ({
   },
 }))
 
-const vuetify = createVuetify({ components, directives })
-
 function renderComponent(props: { isUserAdmin: boolean; users: User[] }) {
   return render(TenantUserTable, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       ...props,
       roles: [

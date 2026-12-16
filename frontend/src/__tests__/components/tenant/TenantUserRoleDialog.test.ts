@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeRoleServiceUser,
@@ -18,9 +15,8 @@ import {
 import TenantUserRoleDialog from '@/components/tenant/TenantUserRoleDialog.vue'
 import { type Role, type RoleId, toRoleId } from '@/models/role.model'
 import { type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 import { ROLES } from '@/utils/constants'
-
-const vuetify = createVuetify({ components, directives })
 
 const serviceUser = makeRoleServiceUser({ id: toRoleId('service-id') })
 const tenantOwner = makeRoleTenantOwner({ id: toRoleId('tenant-owner-id') })

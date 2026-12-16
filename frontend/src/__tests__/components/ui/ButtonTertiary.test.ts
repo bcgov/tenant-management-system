@@ -1,20 +1,16 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import ButtonTertiary from '@/components/ui/ButtonTertiary.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = (props = {}) =>
   render(ButtonTertiary, {
+    global: { plugins: [vuetify] },
     props: {
       text: 'Click Me',
       ...props,
-    },
-    global: {
-      plugins: [vuetify],
     },
   })
 

@@ -11,13 +11,9 @@ const renderComponent = (props: {
   loadingMessage?: string
 }) =>
   render(LoadingWrapper, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props,
-    slots: {
-      default: 'Content',
-    },
+    slots: { default: 'Content' },
   })
 
 describe('LoadingWrapper.vue', () => {

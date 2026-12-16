@@ -26,12 +26,8 @@ vi.mock('@/utils/permissions', async (importOriginal) => ({
 
 const renderComponent = (tenantId = 'tenantId1') =>
   render(TenantServiceContainer, {
-    props: {
-      tenantId: toTenantId(tenantId),
-    },
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
+    props: { tenantId: toTenantId(tenantId) },
   })
 
 describe('TenantServiceContainer.vue', () => {

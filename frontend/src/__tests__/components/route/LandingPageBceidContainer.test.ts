@@ -1,13 +1,11 @@
 import { render, screen } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import LandingPageBceidContainer from '@/components/route/LandingPageBceidContainer.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 let currentAuthStore = createMockAuthStore()
 vi.mock('@/stores/useAuthStore', () => ({
@@ -16,9 +14,7 @@ vi.mock('@/stores/useAuthStore', () => ({
 
 const renderComponent = () =>
   render(LandingPageBceidContainer, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
   })
 
 describe('LandingPageBceidContainer.vue', () => {

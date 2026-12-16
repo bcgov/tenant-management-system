@@ -16,6 +16,7 @@ const renderComponent = (
   } = {},
 ) =>
   render(SimpleDialog, {
+    global: { plugins: [vuetify] },
     props: {
       message: 'My Message',
       modelValue: true,
@@ -24,9 +25,6 @@ const renderComponent = (
     },
     slots: {
       default: 'Slot Content',
-    },
-    global: {
-      plugins: [vuetify],
     },
   })
 
@@ -97,15 +95,13 @@ describe('SimpleDialog.vue', () => {
     const onUpdateModelValue = vi.fn()
 
     render(SimpleDialog, {
+      global: { plugins: [vuetify] },
       props: {
         message: 'My Message',
         modelValue: true,
         title: 'My Title',
         buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
         'onUpdate:modelValue': onUpdateModelValue,
-      },
-      global: {
-        plugins: [vuetify],
       },
     })
 

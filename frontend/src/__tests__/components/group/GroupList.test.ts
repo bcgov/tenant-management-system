@@ -1,14 +1,12 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeGroup, makeTenant } from '@/__tests__/__factories__'
 
 import GroupList from '@/components/group/GroupList.vue'
 import { type Group, toGroupId } from '@/models/group.model'
 import type { Tenant } from '@/models/tenant.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const groups = [
   makeGroup({ id: toGroupId('1'), name: 'Z Is Last' }),

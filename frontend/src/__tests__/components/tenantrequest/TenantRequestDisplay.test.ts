@@ -1,16 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import { makeTenantRequest } from '@/__tests__/__factories__'
 
 import TenantRequestDisplay from '@/components/tenantrequest/TenantRequestDisplay.vue'
+import vuetify from '@/plugins/vuetify'
 import { TENANT_REQUEST_STATUS } from '@/utils/constants'
-
-const vuetify = createVuetify({ components, directives })
 
 const renderComponent = (
   props = {
@@ -19,9 +15,7 @@ const renderComponent = (
   },
 ) => {
   return render(TenantRequestDisplay, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props,
   })
 }

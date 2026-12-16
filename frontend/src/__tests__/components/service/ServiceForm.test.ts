@@ -1,11 +1,9 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import ServiceForm from '@/components/service/ServiceForm.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 type User = ReturnType<typeof userEvent.setup>
 
@@ -19,9 +17,7 @@ const nth = <T>(items: T[], index: number): T => {
 
 const renderComponent = (props = {}) =>
   render(ServiceForm, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       isDuplicateName: false,
       ...props,

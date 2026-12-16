@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
-import { createVuetify } from 'vuetify'
 
 import {
   makeGroup,
@@ -24,6 +23,7 @@ import { toGroupId } from '@/models/group.model'
 import { toGroupServiceId } from '@/models/groupservice.model'
 import { toGroupServiceRoleId } from '@/models/groupservicerole.model'
 import { toTenantId } from '@/models/tenant.model'
+import vuetify from '@/plugins/vuetify'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
 
@@ -34,14 +34,6 @@ vi.mock('vue-router', async (importOriginal) => {
     ...actual,
     useRoute: () => ({ path: '/' }),
   }
-})
-
-const vuetify = createVuetify({
-  defaults: {
-    VDialog: {
-      attach: true,
-    },
-  },
 })
 
 vi.mock('@/composables/useNotification', () => ({
