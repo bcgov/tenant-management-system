@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,10 +7,11 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { makeGroup, makeTenant } from '@/__tests__/__factories__'
 
-import TenantContainer from '@/components/route/TenantHeaderContainer.vue'
+import TenantHeaderContainer from '@/components/route/TenantHeaderContainer.vue'
 import { useNotification } from '@/composables/useNotification'
 import { toGroupId } from '@/models/group.model'
 import { toTenantId } from '@/models/tenant.model'
+import vuetify from '@/plugins/vuetify'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
 
@@ -17,76 +19,51 @@ vi.mock('@/composables/useNotification', () => ({
   useNotification: vi.fn(),
 }))
 
-const router = createRouter({
-  history: createMemoryHistory(),
-  routes: [
-    {
-      children: [
-        {
-          path: '',
-          component: { template: '<div />' },
-        },
-      ],
-      component: TenantContainer,
-      path: '/tenants/:tenantId',
-    },
-    {
-      children: [
-        {
-          path: '',
-          component: { template: '<div />' },
-        },
-      ],
-      component: TenantContainer,
-      path: '/tenants/:tenantId/group/:groupId',
-    },
-  ],
-})
-
-const loadingWrapperStub = {
-  name: 'LoadingWrapper',
-  props: ['loading', 'loadingMessage'],
-  template: '<div><slot /></div>',
-}
-
-const tenantHeaderStub = {
-  name: 'TenantHeader',
-  props: ['groups', 'tenant'],
-  template: `
-    <div
-      data-testid="tenant-header"
-      :data-groups-count="groups.length"
-      :data-tenant-id="tenant.id"
-    />
-  `,
-}
-
-// The route records use TenantContainer as their component, so an unstubbed
-// <router-view /> would render a second TenantContainer inside the first.
-const routerViewStub = {
-  template: '<div data-testid="router-view" />',
-}
-
-const renderComponent = ({ tenantId = 'tenantIdDefault' } = {}) =>
-  render(TenantContainer, {
-    global: {
-      plugins: [router],
-      stubs: {
-        LoadingWrapper: loadingWrapperStub,
-        RouterView: routerViewStub,
-        TenantHeader: tenantHeaderStub,
+const renderComponent = async ({
+  groupId,
+  tenantId = 'tenantIdDefault',
+}: {
+  groupId?: string
+  tenantId?: string
+} = {}) => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      {
+        path: '/tenants/:tenantId',
+        component: { template: '<div>Tenant route content</div>' },
       },
-    },
-    props: { tenantId: toTenantId(tenantId) },
+      {
+        path: '/tenants/:tenantId/group/:groupId',
+        component: { template: '<div>Group route content</div>' },
+      },
+    ],
   })
 
-describe('TenantContainer', () => {
+  const path = groupId
+    ? `/tenants/${tenantId}/group/${groupId}`
+    : `/tenants/${tenantId}`
+
+  await router.push(path)
+  await router.isReady()
+
+  return render(TenantHeaderContainer, {
+    props: {
+      tenantId: toTenantId(tenantId),
+    },
+    global: {
+      plugins: [router, vuetify],
+    },
+  })
+}
+
+describe('TenantHeaderContainer.vue', () => {
   let groupStore: ReturnType<typeof useGroupStore>
   let tenantStore: ReturnType<typeof useTenantStore>
-
   let notificationMock: ReturnType<typeof useNotification>
 
-  beforeEach(async () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
     setActivePinia(createPinia())
 
     groupStore = useGroupStore()
@@ -99,84 +76,184 @@ describe('TenantContainer', () => {
 
     notificationMock = {
       messages: ref([]),
-
       dismiss: vi.fn(),
       error: vi.fn(),
       info: vi.fn(),
       success: vi.fn(),
       warning: vi.fn(),
     }
+
     vi.mocked(useNotification).mockReturnValue(notificationMock)
-
-    await router.push('/tenants/tenantIdDefault')
-    await router.isReady()
   })
 
-  it('fetches groups and tenant on mount', async () => {
-    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
+  describe('initialization', () => {
+    it('fetches groups and tenant on mount', async () => {
+      tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
 
-    renderComponent({ tenantId: 'tenantId' })
+      await renderComponent({ tenantId: 'tenantId' })
 
-    expect(groupStore.fetchGroups).toHaveBeenCalledWith(toTenantId('tenantId'))
-    expect(tenantStore.fetchTenant).toHaveBeenCalledWith(toTenantId('tenantId'))
-  })
-
-  it('does not render TenantHeader when groupId exists', async () => {
-    await router.push('/tenants/tenantId/group/groupId')
-
-    renderComponent({ tenantId: 'tenantId' })
-
-    expect(tenantStore.fetchTenant).toHaveBeenCalled()
-    expect(screen.queryByTestId('tenant-header')).not.toBeInTheDocument()
-  })
-
-  it('renders TenantHeader when there is no groupId', async () => {
-    renderComponent()
-
-    expect(await screen.findByTestId('tenant-header')).toBeInTheDocument()
-  })
-
-  it('passes the tenant and groups to TenantHeader', async () => {
-    groupStore.groups = [
-      makeGroup({ id: toGroupId('groupId1') }),
-      makeGroup({ id: toGroupId('groupId2') }),
-    ]
-    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
-
-    renderComponent({ tenantId: 'tenantId' })
-
-    const header = await screen.findByTestId('tenant-header')
-    expect(header).toHaveAttribute('data-tenant-id', 'tenantId')
-    expect(header).toHaveAttribute('data-groups-count', '2')
-  })
-
-  it('renders the router view', () => {
-    renderComponent()
-
-    expect(screen.getByTestId('router-view')).toBeInTheDocument()
-  })
-
-  it('shows an error when loading groups fails', async () => {
-    groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error())
-
-    renderComponent()
-
-    await waitFor(() => {
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load groups',
+      expect(groupStore.fetchGroups).toHaveBeenCalledExactlyOnceWith(
+        toTenantId('tenantId'),
       )
+      expect(tenantStore.fetchTenant).toHaveBeenCalledExactlyOnceWith(
+        toTenantId('tenantId'),
+      )
+    })
+
+    it('does not display the tenant until both fetches settle', async () => {
+      let resolveGroups!: () => void
+
+      groupStore.fetchGroups = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveGroups = resolve
+          }),
+      )
+
+      await renderComponent()
+
+      expect(
+        screen.queryByRole('button', { name: 'Expand tenant details' }),
+      ).not.toBeInTheDocument()
+
+      resolveGroups()
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Expand tenant details',
+        }),
+      ).toBeVisible()
+    })
+
+    it('shows an error when loading groups fails', async () => {
+      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error())
+
+      await renderComponent()
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load groups',
+        )
+      })
+    })
+
+    it('shows an error when loading tenant fails', async () => {
+      tenantStore.fetchTenant = vi.fn().mockRejectedValue(new Error())
+
+      await renderComponent()
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load tenant',
+        )
+      })
+    })
+
+    it('displays the tenant when both fetches fail', async () => {
+      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error())
+      tenantStore.fetchTenant = vi.fn().mockRejectedValue(new Error())
+
+      await renderComponent()
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Expand tenant details',
+        }),
+      ).toBeVisible()
     })
   })
 
-  it('shows an error when loading tenant fails', async () => {
-    tenantStore.fetchTenant = vi.fn().mockRejectedValue(new Error())
+  describe('tenant header', () => {
+    it('displays the tenant when there is no groupId', async () => {
+      await renderComponent()
 
-    renderComponent()
+      expect(
+        await screen.findByRole('button', {
+          name: 'Expand tenant details',
+        }),
+      ).toBeVisible()
+    })
 
-    await waitFor(() => {
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load tenant',
+    it('does not display the tenant header when groupId exists', async () => {
+      await renderComponent({
+        groupId: 'groupId',
+      })
+
+      await screen.findByText('Group route content')
+
+      expect(
+        screen.queryByRole('button', {
+          name: 'Expand tenant details',
+        }),
+      ).not.toBeInTheDocument()
+    })
+
+    it('displays the tenant details and group count', async () => {
+      const user = userEvent.setup()
+
+      groupStore.groups = [
+        makeGroup({ id: toGroupId('groupId1') }),
+        makeGroup({ id: toGroupId('groupId2') }),
+      ]
+
+      tenantStore.tenants = [
+        makeTenant({
+          id: toTenantId('tenantId'),
+          name: 'Test Tenant',
+          ministryName: 'Test Ministry',
+        }),
+      ]
+
+      await renderComponent({ tenantId: 'tenantId' })
+
+      expect(await screen.findByText('Test Tenant')).toBeVisible()
+      expect(screen.getByText('Test Ministry')).toBeVisible()
+
+      await user.click(
+        screen.getByRole('button', { name: 'Expand tenant details' }),
       )
+
+      expect(screen.getByText('Groups')).toBeVisible()
+      expect(screen.getByText('2')).toBeVisible()
+      expect(
+        screen.getByRole('button', { name: 'Collapse tenant details' }),
+      ).toBeVisible()
+    })
+
+    it('collapses tenant details when clicked again', async () => {
+      const user = userEvent.setup()
+
+      await renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'Expand tenant details',
+        }),
+      )
+
+      expect(screen.getByText('Groups')).toBeVisible()
+
+      await user.click(
+        screen.getByRole('button', { name: 'Collapse tenant details' }),
+      )
+
+      expect(screen.queryByText('Groups')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('nested routes', () => {
+    it('renders the tenant route content', async () => {
+      await renderComponent()
+
+      expect(await screen.findByText('Tenant route content')).toBeVisible()
+    })
+
+    it('renders the group route content', async () => {
+      await renderComponent({
+        groupId: 'groupId',
+      })
+
+      expect(await screen.findByText('Group route content')).toBeVisible()
     })
   })
 })

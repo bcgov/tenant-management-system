@@ -1,12 +1,12 @@
 import userEvent from '@testing-library/user-event'
-import { render, screen, within } from '@testing-library/vue'
+import { render, screen, waitFor, within } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
 import { makeService } from '@/__tests__/__factories__'
 
-import ServiceContainer from '@/components/route/SettingsServiceContainer.vue'
+import SettingsServiceContainer from '@/components/route/SettingsServiceContainer.vue'
 import { useNotification } from '@/composables/useNotification'
 import { DomainError } from '@/errors/domain/DomainError'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
@@ -17,63 +17,42 @@ vi.mock('@/composables/useNotification', () => ({
   useNotification: vi.fn(),
 }))
 
-const serviceFormStub = {
-  name: 'ServiceForm',
-  props: ['isDuplicateName'],
-  emits: ['cancel', 'clear-duplicate-error', 'submit'],
-  setup() {
-    const details = { displayName: 'New Service' }
-    return { details }
-  },
-  template: `
-    <div>
-      <div data-testid="is-duplicate-name">{{ String(isDuplicateName) }}</div>
-      <button @click="$emit('submit', details)">stub-submit</button>
-      <button @click="$emit('cancel')">stub-cancel</button>
-      <button @click="$emit('clear-duplicate-error')">
-        stub-clear-duplicate-error
-      </button>
-    </div>
-  `,
-}
-
-function renderComponent() {
-  return render(ServiceContainer, {
-    global: {
-      plugins: [vuetify],
-      stubs: { ServiceForm: serviceFormStub },
-    },
+const renderComponent = () =>
+  render(SettingsServiceContainer, {
+    global: { plugins: [vuetify] },
   })
-}
 
-describe('SettingsServiceContainer', () => {
+describe('SettingsServiceContainer.vue', () => {
   let serviceStore: ReturnType<typeof useServiceStore>
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
+    vi.clearAllMocks()
     setActivePinia(createPinia())
+
     serviceStore = useServiceStore()
     serviceStore.fetchServices = vi.fn().mockResolvedValue(undefined)
 
     notificationMock = {
       messages: ref([]),
-
       dismiss: vi.fn(),
       error: vi.fn(),
       info: vi.fn(),
       success: vi.fn(),
       warning: vi.fn(),
     }
+
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
-  describe('init', () => {
+  describe('initialization', () => {
     it('shows a loading state until fetchServices resolves', async () => {
       let resolveFetch!: () => void
+
       serviceStore.fetchServices = vi.fn(
         () =>
           new Promise<void>((resolve) => {
-            resolveFetch = () => resolve()
+            resolveFetch = resolve
           }),
       )
 
@@ -87,16 +66,17 @@ describe('SettingsServiceContainer', () => {
 
       expect(
         await screen.findByRole('heading', { name: 'Connected services' }),
-      ).toBeInTheDocument()
+      ).toBeVisible()
     })
 
-    it('shows error notification when fetchServices fails', async () => {
+    it('shows an error notification when fetchServices fails', async () => {
       serviceStore.fetchServices = vi
         .fn()
         .mockRejectedValue(new Error('message'))
 
       renderComponent()
-      await screen.findByText('Connected services')
+
+      await screen.findByRole('heading', { name: 'Connected services' })
 
       expect(notificationMock.error).toHaveBeenCalledWith(
         'Failed to load service data',
@@ -105,15 +85,15 @@ describe('SettingsServiceContainer', () => {
   })
 
   describe('empty state', () => {
-    it('shows the no-services message and button when no services', async () => {
+    it('shows the no-services message and add button', async () => {
       serviceStore.services = []
 
       renderComponent()
-      await screen.findByText('No connected services yet')
 
+      expect(await screen.findByText('No connected services yet')).toBeVisible()
       expect(
         screen.getByRole('button', { name: 'Add connected service' }),
-      ).toBeInTheDocument()
+      ).toBeVisible()
       expect(screen.queryByLabelText('Search')).not.toBeInTheDocument()
     })
   })
@@ -126,48 +106,40 @@ describe('SettingsServiceContainer', () => {
       ]
 
       renderComponent()
-      await screen.findByText('Connected services')
 
-      const table = screen.getByRole('table')
-      expect(within(table).getByText('displayName1')).toBeInTheDocument()
-      expect(within(table).getByText('displayName2')).toBeInTheDocument()
-      expect(screen.getByLabelText('Search')).toBeInTheDocument()
+      const table = await screen.findByRole('table')
+
+      expect(within(table).getByText('displayName1')).toBeVisible()
+      expect(within(table).getByText('displayName2')).toBeVisible()
+      expect(screen.getByLabelText('Search')).toBeVisible()
     })
   })
 
   describe('search', () => {
-    it('filters the table and shows a no-match message when the search term does not match', async () => {
+    it('filters the table and shows a message when nothing matches', async () => {
       const user = userEvent.setup()
       serviceStore.services = [makeService({ displayName: 'displayName' })]
 
       renderComponent()
 
-      await screen.findByText('Connected services')
+      const searchInput = await screen.findByLabelText('Search')
 
-      const searchInput = screen.getByLabelText('Search')
       await user.type(searchInput, 'nonexistent')
 
-      expect(
-        await screen.findByText('No matching services'),
-      ).toBeInTheDocument()
+      expect(await screen.findByText('No matching services')).toBeVisible()
       expect(screen.queryByText('displayName')).not.toBeInTheDocument()
     })
 
-    it('clears the search when clear button is clicked', async () => {
+    it('clears the search when the clear button is clicked', async () => {
       const user = userEvent.setup()
       serviceStore.services = [makeService({ displayName: 'displayName' })]
 
       renderComponent()
 
-      await screen.findByText('Connected services')
-
-      const searchInput = screen.getByLabelText('Search')
+      const searchInput = await screen.findByLabelText('Search')
       await user.type(searchInput, 'nonexistent')
 
-      expect(
-        await screen.findByText('No matching services'),
-      ).toBeInTheDocument()
-      expect(screen.queryByText('displayName')).not.toBeInTheDocument()
+      expect(await screen.findByText('No matching services')).toBeVisible()
 
       await user.click(screen.getByRole('button', { name: 'Clear search' }))
 
@@ -177,78 +149,275 @@ describe('SettingsServiceContainer', () => {
     })
   })
 
-  describe('handleAddService / handleCancel', () => {
-    it('shows ServiceForm when add is clicked and hides it again on cancel', async () => {
+  describe('adding services', () => {
+    it('shows the service form when Add is clicked', async () => {
       const user = userEvent.setup()
       serviceStore.services = [makeService({ displayName: 'displayName' })]
 
       renderComponent()
-      await screen.findByText('Connected services')
 
       await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
+        await screen.findByRole('button', { name: 'Add connected service' }),
       )
 
-      expect(screen.getByTestId('is-duplicate-name')).toBeInTheDocument()
-      expect(screen.queryByText('Connected services')).not.toBeInTheDocument()
-
-      await user.click(screen.getByRole('button', { name: 'stub-cancel' }))
-
-      expect(await screen.findByText('Connected services')).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: '1. Add a connected service' }),
+      ).toBeVisible()
+      expect(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      ).toBeVisible()
+      expect(screen.getByRole('button', { name: 'Add role' })).toBeVisible()
     })
-  })
 
-  describe('handleSubmit', () => {
-    it('creates the service, notifies success, and returns to the table on success', async () => {
+    it('does not submit an invalid form', async () => {
+      const user = userEvent.setup()
+      serviceStore.createService = vi.fn()
+
+      renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      expect(serviceStore.createService).not.toHaveBeenCalled()
+    })
+
+    it('creates a service and returns to the table on success', async () => {
       const user = userEvent.setup()
       serviceStore.createService = vi.fn().mockResolvedValue(undefined)
-      serviceStore.services = [makeService({ displayName: 'displayName' })]
+      serviceStore.services = [makeService({ displayName: 'Existing Service' })]
 
       renderComponent()
-      await screen.findByText('Connected services')
-      await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
-      )
-      await user.click(screen.getByRole('button', { name: 'stub-submit' }))
 
-      expect(serviceStore.createService).toHaveBeenCalledWith({
-        displayName: 'New Service',
+      await user.click(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /^Name/ }),
+        'new-service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Display name/ }),
+        'New Service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Description/ }),
+        'Test service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Client identifier/ }),
+        'test-client',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Landing page URL/ }),
+        'https://example.com',
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Add role' }))
+
+      await user.type(
+        screen.getByRole('textbox', { name: /^Role name/ }),
+        'Viewer',
+      )
+      await user.type(
+        screen.getAllByRole('textbox', { name: /^Description/ })[1],
+        'View access',
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'IDIR' }))
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      await waitFor(() => {
+        expect(serviceStore.createService).toHaveBeenCalledWith({
+          clientIdentifier: 'test-client',
+          description: 'Test service',
+          displayName: 'New Service',
+          landingPageUrl: 'https://example.com',
+          name: 'new-service',
+          roles: [
+            {
+              description: 'View access',
+              identityProviders: ['idir'],
+              name: 'Viewer',
+            },
+          ],
+        })
       })
+
       expect(notificationMock.success).not.toHaveBeenCalled()
-      expect(await screen.findByText('Connected services')).toBeInTheDocument()
+      expect(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      ).toBeVisible()
     })
 
-    it('flags a duplicate name and keeps the form open on DuplicateEntityError', async () => {
+    it('shows a duplicate-name validation error', async () => {
       const user = userEvent.setup()
       serviceStore.createService = vi
         .fn()
         .mockRejectedValue(new DuplicateEntityError())
 
       renderComponent()
-      await screen.findByText('Connected services')
-      await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
-      )
-      await user.click(screen.getByRole('button', { name: 'stub-submit' }))
 
-      expect(screen.getByTestId('is-duplicate-name')).toHaveTextContent('true')
+      await user.click(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /^Name/ }),
+        'duplicate',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Display name/ }),
+        'Duplicate Service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Description/ }),
+        'Test service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Client identifier/ }),
+        'test-client',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Landing page URL/ }),
+        'https://example.com',
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Add role' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Role name/ }),
+        'Viewer',
+      )
+      await user.type(
+        screen.getAllByRole('textbox', { name: /^Description/ })[1],
+        'View access',
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'IDIR' }))
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      expect(await screen.findByText('Name must be unique')).toBeVisible()
       expect(notificationMock.error).not.toHaveBeenCalled()
     })
 
-    it('shows the API user message for a DomainError with userMessage', async () => {
+    it('clears the duplicate-name error when the name changes', async () => {
+      const user = userEvent.setup()
+      serviceStore.createService = vi
+        .fn()
+        .mockRejectedValue(new DuplicateEntityError())
+
+      renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      )
+
+      const nameInput = screen.getByRole('textbox', { name: /^Name/ })
+
+      await user.type(nameInput, 'duplicate')
+      await user.type(
+        screen.getByRole('textbox', { name: /^Display name/ }),
+        'Duplicate Service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Description/ }),
+        'Test service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Client identifier/ }),
+        'test-client',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Landing page URL/ }),
+        'https://example.com',
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Add role' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Role name/ }),
+        'Viewer',
+      )
+      await user.type(
+        screen.getAllByRole('textbox', { name: /^Description/ })[1],
+        'View access',
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'IDIR' }))
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      expect(await screen.findByText('Name must be unique')).toBeVisible()
+
+      await user.clear(nameInput)
+      await user.type(nameInput, 'unique-name')
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText('Name must be unique'),
+        ).not.toBeInTheDocument()
+      })
+    })
+
+    it('shows the API user message for a DomainError', async () => {
       const user = userEvent.setup()
       serviceStore.createService = vi
         .fn()
         .mockRejectedValue(new DomainError('message', 'userMessage'))
 
       renderComponent()
-      await screen.findByText('Connected services')
-      await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
-      )
-      await user.click(screen.getByRole('button', { name: 'stub-submit' }))
 
-      expect(notificationMock.error).toHaveBeenCalledWith('userMessage')
+      await user.click(
+        await screen.findByRole('button', { name: 'Add connected service' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /^Name/ }),
+        'new-service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Display name/ }),
+        'New Service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Description/ }),
+        'Test service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Client identifier/ }),
+        'test-client',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Landing page URL/ }),
+        'https://example.com',
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Add role' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Role name/ }),
+        'Viewer',
+      )
+      await user.type(
+        screen.getAllByRole('textbox', { name: /^Description/ })[1],
+        'View access',
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'IDIR' }))
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith('userMessage')
+      })
     })
 
     it('shows a generic error notification for an unexpected error', async () => {
@@ -258,36 +427,52 @@ describe('SettingsServiceContainer', () => {
         .mockRejectedValue(new Error('message'))
 
       renderComponent()
-      await screen.findByText('Connected services')
-      await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
-      )
-      await user.click(screen.getByRole('button', { name: 'stub-submit' }))
-
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to create service',
-      )
-    })
-
-    it('clears the duplicate flag when clear-duplicate-error is emitted', async () => {
-      const user = userEvent.setup()
-      serviceStore.createService = vi
-        .fn()
-        .mockRejectedValue(new DuplicateEntityError())
-
-      renderComponent()
-      await screen.findByText('Connected services')
-      await user.click(
-        screen.getByRole('button', { name: 'Add connected service' }),
-      )
-      await user.click(screen.getByRole('button', { name: 'stub-submit' }))
-      expect(screen.getByTestId('is-duplicate-name')).toHaveTextContent('true')
 
       await user.click(
-        screen.getByRole('button', { name: 'stub-clear-duplicate-error' }),
+        await screen.findByRole('button', { name: 'Add connected service' }),
       )
 
-      expect(screen.getByTestId('is-duplicate-name')).toHaveTextContent('false')
+      await user.type(
+        screen.getByRole('textbox', { name: /^Name/ }),
+        'new-service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Display name/ }),
+        'New Service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Description/ }),
+        'Test service',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Client identifier/ }),
+        'test-client',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Landing page URL/ }),
+        'https://example.com',
+      )
+
+      await user.click(screen.getByRole('button', { name: 'Add role' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Role name/ }),
+        'Viewer',
+      )
+      await user.type(
+        screen.getAllByRole('textbox', { name: /^Description/ })[1],
+        'View access',
+      )
+      await user.click(screen.getByRole('checkbox', { name: 'IDIR' }))
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create connected service' }),
+      )
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to create service',
+        )
+      })
     })
   })
 })
