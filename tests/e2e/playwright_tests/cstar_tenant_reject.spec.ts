@@ -2,6 +2,7 @@ import { test, expect, type Page, type BrowserContext } from '@playwright/test'
 import {
   openAppPage,
   openTenantsPage,
+  selectHealthMinistry,
   sharedPageVideoOptions,
 } from '../support/tenant.fixture'
 
@@ -43,15 +44,7 @@ test.describe.serial('Landing page tests', () => {
       sharedPage.getByRole('button', { name: 'Cancel' }),
     ).toBeEnabled()
 
-    // Select Ministry list
-    await sharedPage
-      .locator('.v-field')
-      .filter({ hasText: 'Ministry/Organization' })
-      .click()
-    await sharedPage
-      .locator('[role="listbox"] [role="option"]')
-      .filter({ hasText: 'Health' })
-      .click()
+    await selectHealthMinistry(sharedPage)
     const tenantDescription = sharedPage.getByLabel('Description of Tenant')
 
     await tenantDescription.fill('Test Tenant Description')

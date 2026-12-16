@@ -11,6 +11,34 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { MINISTRIES } from '../../../frontend/src/utils/constants'
 
+export async function selectHealthMinistry(page: Page) {
+  await page
+    .locator('.v-field')
+    .filter({ hasText: 'Ministry/Organization' })
+    .click()
+  const list = page.getByRole('listbox', { name: /Ministry\/organization/i })
+  const options = list.getByRole('option')
+  await expect(options.first()).toHaveAttribute(
+    'aria-setsize',
+    String(MINISTRIES.length),
+  )
+
+  // Vuetify mounts only a window of options. Advance through it by position.
+  const atPosition = (position: number) =>
+    list.locator(`[role="option"][aria-posinset="${position}"]`)
+  for (const [index, ministry] of MINISTRIES.entries()) {
+    const option = atPosition(index + 1)
+    await expect(option).toHaveText(ministry)
+    await option.scrollIntoViewIfNeeded()
+  }
+
+  const health = MINISTRIES.indexOf('Health') + 1
+  for (let position = MINISTRIES.length; position > health; position--) {
+    await atPosition(position).scrollIntoViewIfNeeded()
+  }
+  await list.getByRole('option', { name: 'Health', exact: true }).click()
+}
+
 type TenantFixtures = {
   getOrCreateApprovedTenant: (page: Page) => Promise<string>
 }
@@ -221,18 +249,7 @@ export const test = base.extend<TenantFixtures>({
       await page.getByLabel('Name of Tenant').fill(tenantNameValue)
       await expect(page.getByRole('button', { name: 'Cancel' })).toBeEnabled()
 
-      await page
-        .locator('.v-field')
-        .filter({ hasText: 'Ministry/Organization' })
-        .click()
-      const options = page.locator('[role="listbox"] [role="option"]')
-      await expect(options).toHaveCount(MINISTRIES.length)
-      await Promise.all(
-        MINISTRIES.map((item) =>
-          expect(options.filter({ hasText: item })).toHaveCount(1),
-        ),
-      )
-      await options.filter({ hasText: 'Health' }).click()
+      await selectHealthMinistry(page)
       await page
         .getByLabel('Description of Tenant')
         .fill('Test Tenant Description')
