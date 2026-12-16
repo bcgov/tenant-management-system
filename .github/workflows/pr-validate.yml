@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Validate PR
-        uses: bcgov/actions/pr-validate@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+        uses: bcgov/actions/pr-validate@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           markdown: |
             ---

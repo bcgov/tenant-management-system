@@ -33,7 +33,7 @@ jobs:
         ports:
           - 5432:5432
     steps:
-      - uses: bcgov/actions/test-and-analyse@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+      - uses: bcgov/actions/test-and-analyse@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           commands: |
             npm ci
@@ -53,7 +53,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
-      - uses: bcgov/actions/test-and-analyse@92b2d30258fc67af14cdaa1b6ffddbf6dce86118 # v0.17.0
+      - uses: bcgov/actions/test-and-analyse@32a9fac5afe745cca5b5ea52daf84261eaadf4b4 # v0.17.1
         with:
           commands: |
             npm ci
@@ -140,7 +140,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: 'trivy-results.sarif'
 
