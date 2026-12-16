@@ -60,12 +60,10 @@ const handleLogout = async () => {
           <v-row class="justify-center mt-12">
             <v-col class="d-flex flex-column ga-6" cols="12" md="4" sm="6">
               <ButtonPrimary
-                data-testid="buttonIdir"
                 text="Log in with IDIR"
                 @click="authStore.login({ idpHint: hintIdir })"
               />
               <ButtonPrimary
-                data-testid="buttonBceidBusiness"
                 text="Log in with Business BCeID"
                 @click="authStore.login({ idpHint: hintBceidBusiness })"
               />
