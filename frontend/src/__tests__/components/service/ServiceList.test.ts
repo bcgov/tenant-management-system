@@ -1,14 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeService } from '@/__tests__/__factories__'
 
 import ServiceList from '@/components/service/ServiceList.vue'
 import { toServiceId } from '@/models/service.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = (props = {}) =>
   render(ServiceList, {

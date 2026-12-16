@@ -43,12 +43,10 @@ const renderComponent = ({
   tenantId = 'tenantIdDefault',
 } = {}) =>
   render(GroupMemberContainer, {
+    global: { plugins: [vuetify] },
     props: {
       groupId: toGroupId(groupId),
       tenantId: toTenantId(tenantId),
-    },
-    global: {
-      plugins: [vuetify],
     },
   })
 

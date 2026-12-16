@@ -41,9 +41,7 @@ function renderComponent() {
   return render(ServiceContainer, {
     global: {
       plugins: [vuetify],
-      stubs: {
-        ServiceForm: serviceFormStub,
-      },
+      stubs: { ServiceForm: serviceFormStub },
     },
   })
 }

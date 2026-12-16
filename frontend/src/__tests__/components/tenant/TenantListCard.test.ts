@@ -1,13 +1,11 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeTenant } from '@/__tests__/__factories__'
 
 import TenantListCard from '@/components/tenant/TenantListCard.vue'
 import { toTenantId } from '@/models/tenant.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = (props = {}) =>
   render(TenantListCard, {

@@ -2,15 +2,11 @@ import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
 import { VApp } from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import AppNotifications from '@/components/layout/AppNotifications.vue'
 import { useNotification } from '@/composables/useNotification'
-
-const vuetify = createVuetify({ components, directives })
+import vuetify from '@/plugins/vuetify'
 
 const notification = useNotification()
 

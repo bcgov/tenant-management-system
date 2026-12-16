@@ -2,7 +2,6 @@ import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor, within } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -24,6 +23,7 @@ import { toGroupId } from '@/models/group.model'
 import { toGroupServiceId } from '@/models/groupservice.model'
 import { toGroupServiceRoleId } from '@/models/groupservicerole.model'
 import { toTenantId } from '@/models/tenant.model'
+import vuetify from '@/plugins/vuetify'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
 
@@ -35,8 +35,6 @@ let currentAuthStore = createMockAuthStore()
 vi.mock('@/stores/useAuthStore', () => ({
   useAuthStore: () => currentAuthStore,
 }))
-
-const vuetify = createVuetify()
 
 const renderComponent = ({
   groupId = 'groupIdDefault',
@@ -57,9 +55,7 @@ const renderComponent = ({
   })
 
   const view = render(GroupRoleContainer, {
-    global: {
-      plugins: [router, vuetify],
-    },
+    global: { plugins: [router, vuetify] },
     props: { groupId: toGroupId(groupId), tenantId: toTenantId(tenantId) },
   })
 
@@ -73,6 +69,7 @@ describe('GroupRoleContainer.vue', () => {
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
+    vi.clearAllMocks()
     setActivePinia(createPinia())
 
     currentAuthStore = createMockAuthStore()
@@ -94,12 +91,10 @@ describe('GroupRoleContainer.vue', () => {
       warning: vi.fn(),
     }
     vi.mocked(useNotification).mockReturnValue(notificationMock)
-
-    vi.clearAllMocks()
   })
 
   describe('when the tenant is missing', () => {
-    it('reports an error', async () => {
+    it('reports an error', () => {
       expect(() => renderComponent({ tenantId: 'tenantId' })).toThrow(
         'Tenant tenantId not found',
       )

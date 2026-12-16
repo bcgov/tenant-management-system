@@ -30,9 +30,7 @@ vi.mock('@/services/config.service', () => ({
 
 const renderComponent = () =>
   render(LandingPageContainer, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
   })
 
 describe('LandingPageContainer.vue', () => {

@@ -44,9 +44,7 @@ function renderComponent() {
   return render(TenantRequestContainer, {
     global: {
       plugins: [vuetify],
-      stubs: {
-        TenantRequestDisplay: tenantRequestDisplayStub,
-      },
+      stubs: { TenantRequestDisplay: tenantRequestDisplayStub },
     },
   })
 }

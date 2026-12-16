@@ -1,8 +1,5 @@
 import { render, screen, within } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeGroup,
@@ -17,14 +14,11 @@ import {
 import TenantUserDetails from '@/components/tenant/TenantUserDetails.vue'
 import { Tenant } from '@/models/tenant.model'
 import { User } from '@/models/user.model'
-
-const vuetify = createVuetify({ components, directives })
+import vuetify from '@/plugins/vuetify'
 
 function renderComponent(props: { tenant?: Tenant; user: User }) {
   return render(TenantUserDetails, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       tenant: makeTenant(),
       ...props,

@@ -1,13 +1,11 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeTenant } from '@/__tests__/__factories__'
 
 import TenantList from '@/components/tenant/TenantList.vue'
 import { type Tenant, toTenantId } from '@/models/tenant.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const tenants = [
   makeTenant({ id: toTenantId('1'), name: 'Z Is Last' }),

@@ -1,18 +1,14 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeTenantRequest } from '@/__tests__/__factories__'
 
 import TenantRequestListCard from '@/components/tenantrequest/TenantRequestListCard.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = (props = {}) =>
   render(TenantRequestListCard, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       tenantRequest: makeTenantRequest(),
       ...props,

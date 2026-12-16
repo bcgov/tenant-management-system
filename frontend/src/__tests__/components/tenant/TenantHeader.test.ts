@@ -20,9 +20,7 @@ const createRoute = (path = '/current-path'): ReturnType<typeof useRoute> => {
 
 const renderComponent = (props = {}) => {
   return render(TenantHeader, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       groups: [],
       tenant: makeTenant(),
