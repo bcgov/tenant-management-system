@@ -23,7 +23,7 @@
     "keycloak-js": "26.2.5",
     "pinia": "4.1.0",
     "vue": "3.5.47",
-    "vue-router": "5.6.1",
+    "vue-router": "5.7.0",
     "vuetify": "4.4.0"
   },
   "devDependencies": {
@@ -32,7 +32,7 @@
     "@testing-library/vue": "8.1.0",
     "@tsconfig/node26": "26.0.2",
     "@types/jsdom": "30.0.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript-eslint/eslint-plugin": "8.75.0",
     "@typescript-eslint/parser": "8.75.0",
     "@vitejs/plugin-vue": "6.1.1",
@@ -48,7 +48,7 @@
     "eslint-plugin-vue": "10.13.0",
     "eslint-plugin-vuetify": "2.7.3",
     "jiti": "2.7.0",
-    "jsdom": "31.0.1",
+    "jsdom": "31.1.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "vite": "8.4.2",
