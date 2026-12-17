@@ -32,6 +32,18 @@ describe('requestLoggingMiddleware', () => {
     expect(mockLoggerInfo).not.toHaveBeenCalled()
   })
 
+  it.each(['/health', '/api/v1/health', '/v1/health/db'])(
+    'skips logging for the health check path %s',
+    (path) => {
+      const req = { originalUrl: path, method: 'GET' } as Request
+
+      requestLoggingMiddleware(req, res, next)
+      res.send('ok')
+
+      expect(mockLoggerInfo).not.toHaveBeenCalled()
+    },
+  )
+
   it('logs a completed request once the response is sent', () => {
     const req = { originalUrl: '/v1/tenants', method: 'GET' } as Request
 
@@ -53,5 +65,33 @@ describe('requestLoggingMiddleware', () => {
     res.send('second')
 
     expect(mockLoggerInfo).toHaveBeenCalledTimes(1)
+  })
+
+  it('records who made the request and from where', () => {
+    const req = {
+      originalUrl: '/v1/tenants',
+      method: 'GET',
+      ip: '203.0.113.7',
+      route: { path: '/v1/tenants' },
+      decodedJwt: {
+        idir_user_guid: 'user-1',
+        aud: 'chefs-client',
+        azp: 'chefs-client',
+      },
+    } as unknown as Request
+
+    requestLoggingMiddleware(req, res, next)
+    res.send('done')
+
+    expect(mockLoggerInfo).toHaveBeenCalledWith(
+      'Request completed',
+      expect.objectContaining({
+        route: '/v1/tenants',
+        userId: 'user-1',
+        audience: 'chefs-client',
+        azp: 'chefs-client',
+        clientIp: '203.0.113.7',
+      }),
+    )
   })
 })

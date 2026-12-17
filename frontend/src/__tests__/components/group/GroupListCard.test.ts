@@ -1,14 +1,12 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeGroup, makeTenant } from '@/__tests__/__factories__'
 
 import GroupListCard from '@/components/group/GroupListCard.vue'
 import { toGroupId } from '@/models/group.model'
 import { toTenantId } from '@/models/tenant.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = (props = {}) =>
   render(GroupListCard, {

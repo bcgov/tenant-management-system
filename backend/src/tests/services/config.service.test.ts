@@ -94,6 +94,23 @@ describe('config.service', () => {
       expect(config.port).toBe(4144)
     })
 
+    it('defaults METRICS_PORT to 8500 when not set', () => {
+      delete process.env.METRICS_PORT
+
+      loadConfig()
+
+      expect(config.metricsPort).toBe(8500)
+    })
+
+    it('reads METRICS_PORT when set', () => {
+      process.env.METRICS_PORT = '9100'
+
+      loadConfig()
+
+      expect(config.metricsPort).toBe(9100)
+      delete process.env.METRICS_PORT
+    })
+
     it('defaults POSTGRES_PORT to 5432 when not set', () => {
       delete process.env.POSTGRES_PORT
 

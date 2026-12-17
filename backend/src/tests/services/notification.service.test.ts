@@ -2,6 +2,7 @@ import { NotificationService } from '../../services/notification.service'
 import { chesService } from '../../services/ches.service'
 import { config } from '../../services/config.service'
 import logger from '../../common/logger'
+import * as metrics from '../../common/metrics'
 import { TenantRequest } from '../../entities/TenantRequest'
 
 jest.mock('../../services/ches.service', () => ({
@@ -109,6 +110,16 @@ describe('notifyTenantRequestCreated', () => {
       tenantName: 'My Tenant',
       reason: 'CHES unavailable',
     })
+  })
+
+  it('counts a failed email by its event', async () => {
+    const countFailure = jest.spyOn(metrics, 'countNotificationFailure')
+    mockChes.sendEmail.mockRejectedValue(new Error('CHES unavailable'))
+
+    await service.notifyTenantRequestCreated(buildTenantRequest())
+
+    expect(countFailure).toHaveBeenCalledWith('tenant_request_created')
+    countFailure.mockRestore()
   })
 
   it('logs the email instead of sending it when CHES is not configured', async () => {

@@ -1,14 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeUser } from '@/__tests__/__factories__'
 import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import App from '@/App.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 let currentAuthStore = createMockAuthStore()
 

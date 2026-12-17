@@ -98,12 +98,9 @@ spec:
             timeoutSeconds: 5
           resources:
             requests:
-              cpu: 5m
+              cpu: {{ .Values.frontend.resources.requests.cpu }}
+              memory: {{ .Values.frontend.resources.requests.memory }}
               ephemeral-storage: 500Mi
-              memory: 50Mi
-            limits:
-              ephemeral-storage: 15Gi
-              memory: 8Gi
           volumeMounts:
             - name: data
               mountPath: /data

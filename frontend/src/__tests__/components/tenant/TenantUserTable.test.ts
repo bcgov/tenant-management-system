@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeRole,
@@ -18,14 +15,16 @@ import { isVuetifyDisabled } from '@/__tests__/__helpers__/vuetify'
 
 import TenantUserTable from '@/components/tenant/TenantUserTable.vue'
 import { toUserId, type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 
-vi.mock('@/components/tenant/RoleDialog.vue', () => ({
+vi.mock('@/components/tenant/TenantUserRoleDialog.vue', () => ({
   default: {
     emits: ['update:modelValue', 'roles-changed'],
-    name: 'RoleDialog',
-    props: ['modelValue', 'roles', 'user'],
+    name: 'TenantUserRoleDialog',
+    props: ['isSoleTenantOwner', 'modelValue', 'roles', 'user'],
     template:
-      '<div v-if="modelValue" data-testid="role-dialog">' +
+      '<div v-if="modelValue" data-testid="role-dialog" ' +
+      ':data-sole-owner="String(isSoleTenantOwner)">' +
       '{{ user.ssoUser.firstName }} {{ user.ssoUser.lastName }}' +
       '<button data-testid="close-role-dialog" ' +
       '@click="$emit(\'update:modelValue\', false)">Close</button>' +
@@ -36,13 +35,9 @@ vi.mock('@/components/tenant/RoleDialog.vue', () => ({
   },
 }))
 
-const vuetify = createVuetify({ components, directives })
-
 function renderComponent(props: { isUserAdmin: boolean; users: User[] }) {
   return render(TenantUserTable, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props: {
       ...props,
       roles: [
@@ -455,7 +450,7 @@ describe('TenantUserTable', () => {
   })
 
   describe('Edit Tenant Roles action', () => {
-    it('opens the RoleDialog for the selected user', async () => {
+    it('opens the TenantUserRoleDialog for the selected user', async () => {
       const user = userEvent.setup()
       const users = [
         makeUserIdir({
@@ -484,6 +479,41 @@ describe('TenantUserTable', () => {
 
       expect(screen.getByTestId('role-dialog')).toHaveTextContent(
         'firstNameB lastNameB',
+      )
+    })
+
+    it('identifies the sole tenant owner', async () => {
+      const user = userEvent.setup()
+      const users = [makeUserIdir({ roles: [makeRoleTenantOwner()] })]
+
+      renderComponent({ isUserAdmin: true, users })
+      await user.click(
+        screen.getByLabelText(`Open menu for ${users[0].getName()}`),
+      )
+      await user.click(
+        screen.getByLabelText(`Edit tenant roles for ${users[0].getName()}`),
+      )
+
+      expect(screen.getByTestId('role-dialog')).toHaveAttribute(
+        'data-sole-owner',
+        'true',
+      )
+    })
+
+    it('does not identify a user as sole owner when multiple owners exist', async () => {
+      const user = userEvent.setup()
+      const users = [
+        makeUserIdir({ roles: [makeRoleTenantOwner()] }),
+        makeUserIdir({ roles: [makeRoleTenantOwner()] }),
+      ]
+
+      renderComponent({ isUserAdmin: true, users })
+      await user.click(screen.getAllByLabelText(/^Open menu for/)[0])
+      await user.click(screen.getAllByLabelText(/^Edit tenant roles for/)[0])
+
+      expect(screen.getByTestId('role-dialog')).toHaveAttribute(
+        'data-sole-owner',
+        'false',
       )
     })
 

@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeGroup,
@@ -17,8 +14,7 @@ import { Group, toGroupId } from '@/models/group.model'
 import { type Role, toRoleId } from '@/models/role.model'
 import { type Tenant } from '@/models/tenant.model'
 import { toUserId, type User } from '@/models/user.model'
-
-const vuetify = createVuetify({ components, directives })
+import vuetify from '@/plugins/vuetify'
 
 const tenantUserTableStub = {
   emits: ['remove-role', 'remove-user', 'roles-changed', 'show-user-details'],
