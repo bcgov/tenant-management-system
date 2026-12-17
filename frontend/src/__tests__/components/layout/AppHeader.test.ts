@@ -1,14 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import { makeSsoUser, makeUser, makeUserIdir } from '@/__tests__/__factories__'
 
 import AppHeader from '@/components/layout/AppHeader.vue'
 import { type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 
 const display = vi.hoisted(() => ({
   mdAndUp: { value: true },
@@ -32,7 +30,7 @@ const renderComponent = (user: User | null = null) =>
   render(AppHeader, {
     props: { user },
     global: {
-      plugins: [createVuetify({ components, directives })],
+      plugins: [vuetify],
       stubs: {
         RouterLink: { template: '<a><slot /></a>' },
         'v-app-bar': { template: '<header><slot /></header>' },

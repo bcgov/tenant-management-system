@@ -43,10 +43,8 @@ const defaultProps = {
 
 const renderComponent = (props = defaultProps) => {
   return render(UserSearchTable, {
+    global: { plugins: [vuetify] },
     props,
-    global: {
-      plugins: [vuetify],
-    },
   })
 }
 

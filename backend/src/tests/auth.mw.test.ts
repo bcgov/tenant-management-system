@@ -2,6 +2,7 @@ import request from 'supertest'
 import express from 'express'
 import { checkJwt, extractOidcSub, jwtErrorHandler } from '../common/auth.mw'
 import logger from '../common/logger'
+import * as metrics from '../common/metrics'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { config } from '../services/config.service'
 import { sharedServiceRepository } from '../repositories/shared-service.repository'
@@ -50,7 +51,7 @@ jest.mock('../repositories/shared-service.repository', () => ({
   },
 }))
 
-const mockLoggerError = logger.error as jest.Mock
+const mockLoggerWarn = logger.warn as jest.Mock
 const mockFindSharedService =
   sharedServiceRepository.findSharedServiceByClientIdentifier as jest.Mock
 const mockFindServiceAccountService =
@@ -128,7 +129,7 @@ describe('when the token is not valid', () => {
 
     await request(createApp('/tenants')).get('/tenants')
 
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'JWT validation failed',
       expect.objectContaining({ reason: expectedReason }),
     )
@@ -142,7 +143,7 @@ describe('when the token is not valid', () => {
 
     await request(createApp('/tenants')).get('/tenants')
 
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'JWT validation failed',
       expect.objectContaining({
         reason: 'token_expired',
@@ -183,6 +184,15 @@ describe('when the URL names a user', () => {
         'Access denied - the requested user does not match the token user',
       statusCode: 403,
     })
+  })
+
+  it('counts the refusal by its reason', async () => {
+    const countRefusedRequest = jest.spyOn(metrics, 'countRefusedRequest')
+
+    await request(createApp('/users/:ssoUserId')).get('/users/SOMEONEELSE')
+
+    expect(countRefusedRequest).toHaveBeenCalledWith('user_mismatch')
+    countRefusedRequest.mockRestore()
   })
 
   it('lets an admin route skip that check', async () => {
@@ -387,7 +397,7 @@ describe('when a connected service calls a headless route', () => {
       httpResponseCode: 403,
       errorMessage: 'Forbidden',
     })
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'Connected service is not allowed headless access',
       expect.objectContaining({ reason: 'headless_not_allowed' }),
     )
@@ -401,7 +411,7 @@ describe('when a connected service calls a headless route', () => {
 
     expect(response.status).toBe(401)
     expect(response.body.message).toBe('Error occurred during authentication')
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'JWT validation failed',
       expect.objectContaining({ reason: 'invalid_audience' }),
     )
@@ -482,9 +492,12 @@ describe('when a service calls a web app only route', () => {
       httpResponseCode: 403,
       errorMessage: 'Forbidden',
     })
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'Connected service called a route it cannot use',
-      { reason: 'web_app_only', audience: 'chefs-client' },
+      expect.objectContaining({
+        reason: 'web_app_only',
+        audience: 'chefs-client',
+      }),
     )
   })
 
@@ -511,7 +524,7 @@ describe('when a service calls a web app only route', () => {
 
     expect(response.status).toBe(401)
     expect(response.body.message).toBe('Error occurred during authentication')
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'JWT validation failed',
       expect.objectContaining({ reason: 'invalid_audience' }),
     )
@@ -628,9 +641,12 @@ describe('when a service account calls us', () => {
 
     expect(response.status).toBe(401)
     expect(response.body.message).toBe('Error occurred during authentication')
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'Service account token has the wrong audience',
-      { reason: 'invalid_audience', clientIdentifier: 'notify-sa-client' },
+      expect.objectContaining({
+        reason: 'invalid_audience',
+        clientIdentifier: 'notify-sa-client',
+      }),
     )
   })
 
@@ -653,7 +669,7 @@ describe('when a service account calls us', () => {
 
     expect(response.status).toBe(401)
     expect(mockFindSharedService).toHaveBeenCalledWith('notify-sa-client')
-    expect(mockLoggerError).not.toHaveBeenCalledWith(
+    expect(mockLoggerWarn).not.toHaveBeenCalledWith(
       expect.stringContaining('Service account'),
       expect.anything(),
     )
@@ -691,12 +707,12 @@ describe('when a service account calls us', () => {
       httpResponseCode: 403,
       errorMessage: 'Forbidden',
     })
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'Connected service is not allowed service account access',
-      {
+      expect.objectContaining({
         reason: 'service_account_not_allowed',
         clientIdentifier: 'notify-sa-client',
-      },
+      }),
     )
   })
 
@@ -709,12 +725,12 @@ describe('when a service account calls us', () => {
     expect(response.body.message).toBe(
       'Service accounts can only read data from CSTAR. Use a token for a signed-in user to make changes.',
     )
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(mockLoggerWarn).toHaveBeenCalledWith(
       'Service account access is read only',
-      {
+      expect.objectContaining({
         reason: 'service_account_read_only',
         clientIdentifier: 'notify-sa-client',
-      },
+      }),
     )
   })
 
@@ -733,12 +749,12 @@ describe('when a service account calls us', () => {
       expect(response.body.message).toBe(
         "This request cannot be made with a service account. Service accounts can only list a tenant's groups and a group's members.",
       )
-      expect(mockLoggerError).toHaveBeenCalledWith(
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
         'Service account called a route it cannot use',
-        {
+        expect.objectContaining({
           reason: 'service_account_route_not_allowed',
           clientIdentifier: 'notify-sa-client',
-        },
+        }),
       )
     },
   )
@@ -803,7 +819,7 @@ describe('when a service account calls us', () => {
       expect(response.body.message).toBe(
         'Only service accounts can use this request. To see the members of a group as a signed-in user, get the group with expand=groupUsers.',
       )
-      expect(mockLoggerError).toHaveBeenCalledWith(
+      expect(mockLoggerWarn).toHaveBeenCalledWith(
         'User token called a service account only route',
         expect.objectContaining({ reason: 'service_account_only' }),
       )
@@ -857,7 +873,7 @@ describe('how the token check is set up', () => {
 
     handleSigningKeyError(new Error('jwks unreachable'), callback)
 
-    expect(mockLoggerError).toHaveBeenCalledWith(
+    expect(logger.error).toHaveBeenCalledWith(
       'JWT signing key lookup failed',
       expect.objectContaining({ reason: 'jwks_error' }),
     )

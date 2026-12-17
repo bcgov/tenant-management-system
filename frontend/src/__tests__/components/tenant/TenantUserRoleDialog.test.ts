@@ -1,9 +1,6 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import {
   makeRoleServiceUser,
@@ -15,12 +12,11 @@ import {
   makeUserIdir,
 } from '@/__tests__/__factories__'
 
-import RoleDialog from '@/components/tenant/RoleDialog.vue'
+import TenantUserRoleDialog from '@/components/tenant/TenantUserRoleDialog.vue'
 import { type Role, type RoleId, toRoleId } from '@/models/role.model'
 import { type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 import { ROLES } from '@/utils/constants'
-
-const vuetify = createVuetify({ components, directives })
 
 const serviceUser = makeRoleServiceUser({ id: toRoleId('service-id') })
 const tenantOwner = makeRoleTenantOwner({ id: toRoleId('tenant-owner-id') })
@@ -29,13 +25,15 @@ const userAdmin = makeRoleUserAdmin({ id: toRoleId('user-admin-id') })
 const allRoles = [serviceUser, tenantOwner, userAdmin]
 
 function renderComponent(props: {
+  isSoleTenantOwner?: boolean
   modelValue?: boolean
   roles?: Role[]
   user: User
 }) {
-  return render(RoleDialog, {
+  return render(TenantUserRoleDialog, {
     global: { plugins: [vuetify] },
     props: {
+      isSoleTenantOwner: false,
       modelValue: true,
       roles: allRoles,
       ...props,
@@ -47,7 +45,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe('RoleDialog', () => {
+describe('TenantUserRoleDialog', () => {
   describe('rendering', () => {
     it('shows the title', () => {
       renderComponent({ user: makeUserIdir() })
@@ -142,6 +140,19 @@ describe('RoleDialog', () => {
         }),
       ).not.toBeChecked()
     })
+
+    it('disables the sole tenant owner role', () => {
+      renderComponent({
+        isSoleTenantOwner: true,
+        user: makeUserIdir({ roles: [tenantOwner] }),
+      })
+
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.TENANT_OWNER.title} role`,
+        }),
+      ).toBeDisabled()
+    })
   })
 
   describe('select all', () => {
@@ -185,6 +196,34 @@ describe('RoleDialog', () => {
           screen.getByRole('checkbox', { name: `${role.title} role` }),
         ).not.toBeChecked()
       }
+    })
+
+    it('preserves the sole tenant owner when deselecting all', async () => {
+      const user = userEvent.setup()
+
+      renderComponent({
+        isSoleTenantOwner: true,
+        user: makeUserIdir({ roles: [tenantOwner, serviceUser, userAdmin] }),
+      })
+      await user.click(
+        screen.getByRole('checkbox', { name: 'Select all roles' }),
+      )
+
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.TENANT_OWNER.title} role`,
+        }),
+      ).toBeChecked()
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.SERVICE_USER.title} role`,
+        }),
+      ).not.toBeChecked()
+      expect(
+        screen.getByRole('checkbox', {
+          name: `${ROLES.USER_ADMIN.title} role`,
+        }),
+      ).not.toBeChecked()
     })
 
     it('is indeterminate when only some roles are checked', () => {

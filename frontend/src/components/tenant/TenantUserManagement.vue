@@ -26,14 +26,14 @@ const { allGroups, allRoles, loadingSearch, searchResults, tenant } =
   }>()
 
 const emit = defineEmits<{
-  add: [User, Group[]]
+  add: [user: User, groups: Group[]]
   cancel: []
   'clear-search': []
-  'remove-role': [UserId, RoleId]
-  'remove-user': [UserId]
-  'roles-changed': [User, RoleId[], RoleId[]]
-  search: [IdirSearchType, string]
-  'show-user-details': [UserId]
+  'remove-role': [userId: UserId, roleId: RoleId]
+  'remove-user': [userId: UserId]
+  'roles-changed': [user: User, rolesToAdd: RoleId[], rolesToRemove: RoleId[]]
+  search: [idirSearchType: IdirSearchType, searchText: string]
+  'show-user-details': [userId: UserId]
 }>()
 
 // --- Component State ---------------------------------------------------------

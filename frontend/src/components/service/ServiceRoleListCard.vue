@@ -7,12 +7,12 @@ import { type ServiceRoleDetailFields } from '@/models/servicerole.model'
 
 // --- Component Interface -----------------------------------------------------
 
-const props = defineProps<{
+const { isDuplicateName } = defineProps<{
   isDuplicateName: boolean
 }>()
 
 const emit = defineEmits<{
-  (event: 'remove-role'): void
+  'remove-role': []
 }>()
 
 const model = defineModel<ServiceRoleDetailFields>({ required: true })
@@ -26,14 +26,13 @@ const IDENTITY_PROVIDERS = [
 
 const form = ref<InstanceType<typeof VForm>>()
 const isExpanded = ref(true)
-const isFormValid = ref(false)
 
 const nameField = ref<InstanceType<typeof VTextField>>()
 
 // --- Watchers and Effects ----------------------------------------------------
 
 watch(
-  () => props.isDuplicateName,
+  () => isDuplicateName,
   async () => {
     await nextTick()
     await nameField.value?.validate()
@@ -51,7 +50,7 @@ const isComplete = computed(() => {
     model.value.description &&
     model.value.identityProviders.length > 0 &&
     model.value.name &&
-    !props.isDuplicateName
+    !isDuplicateName
   )
 })
 
@@ -62,7 +61,7 @@ const rules = {
     value.length > 0 || 'At least one identity provider is required',
   maxLength: (max: number) => (value: string) =>
     !value || value.length <= max || `Must be ${max} characters or less`,
-  notDuplicated: () => !props.isDuplicateName || 'Name must be unique',
+  notDuplicated: () => !isDuplicateName || 'Name must be unique',
   required: (value: string) => {
     if (!value) {
       return 'Required'
@@ -156,7 +155,7 @@ defineExpose({ validate })
     <v-expand-transition>
       <div v-show="isExpanded">
         <v-card-text>
-          <v-form ref="form" v-model="isFormValid">
+          <v-form ref="form">
             <v-row>
               <v-text-field
                 ref="nameField"

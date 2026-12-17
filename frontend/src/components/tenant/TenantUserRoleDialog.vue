@@ -14,6 +14,7 @@ import {
 // --- Component Interface -----------------------------------------------------
 
 const { roles, user } = defineProps<{
+  isSoleTenantOwner: boolean
   roles: Role[]
   user: User
 }>()
@@ -21,7 +22,7 @@ const { roles, user } = defineProps<{
 const dialogVisible = defineModel<boolean>()
 
 const emit = defineEmits<{
-  'roles-changed': [User, RoleId[], RoleId[]]
+  'roles-changed': [user: User, rolesToAdd: RoleId[], rolesToRemove: RoleId[]]
 }>()
 
 // --- Component State ---------------------------------------------------------
@@ -150,6 +151,12 @@ const handleSave = () => {
               @update:model-value="
                 (value) => {
                   items.forEach((item) => {
+                    if (
+                      isSoleTenantOwner &&
+                      item.roleName === ROLES.TENANT_OWNER.value
+                    ) {
+                      return
+                    }
                     item.value = !!value
                   })
                 }
@@ -161,6 +168,9 @@ const handleSave = () => {
             <v-checkbox
               v-model="item.value"
               :aria-label="`${item.role} role`"
+              :disabled="
+                isSoleTenantOwner && item.roleName === ROLES.TENANT_OWNER.value
+              "
               density="compact"
               hide-details
             />

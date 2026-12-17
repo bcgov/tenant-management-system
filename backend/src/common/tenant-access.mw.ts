@@ -5,6 +5,9 @@ import logger from './logger'
 import { getErrorMessage, sendErrorResponse } from './error.handler'
 import { config } from '../services/config.service'
 import { TMSConstants } from './tms.constants'
+import { hasOperationsAdminRole } from './operations-admin.mw'
+import { getSecurityCaller } from './request-caller'
+import { countOpsAdminOverride, countRefusedRequest } from './metrics'
 
 const ROLE_LABELS: Record<string, string> = {
   [TMSConstants.TENANT_OWNER]: 'Tenant Owner',
@@ -81,6 +84,34 @@ const ensureCallingServiceLinked = async (req: Request, tenantId: string) => {
   }
 }
 
+const canUseOpsAdminOverride = (req: Request) =>
+  !isCallFromService(req) &&
+  req.idpType === 'idir' &&
+  Boolean(req.decodedJwt?.idir_user_guid) &&
+  hasOperationsAdminRole(req)
+
+const allowOpsAdminOverride = async (
+  req: Request,
+  tenantId: string,
+  ssoUserId: string,
+) => {
+  if (!canUseOpsAdminOverride(req)) {
+    return false
+  }
+  if (!(await tenantRepository.checkIfTenantExists(tenantId))) {
+    return false
+  }
+  logger.warn(TMSConstants.OPS_ADMIN_OVERRIDE, {
+    ssoUserId,
+    name: req.decodedJwt?.display_name || req.decodedJwt?.name,
+    tenantId,
+    method: req.method,
+    route: req.route?.path,
+  })
+  countOpsAdminOverride(req.route?.path)
+  return true
+}
+
 const ensureUserHasRoles = async (
   req: Request,
   tenantId: string,
@@ -104,7 +135,7 @@ const ensureUserHasRoles = async (
     ssoUserId,
     requiredRoles,
   )
-  if (!hasAccess) {
+  if (!hasAccess && !(await allowOpsAdminOverride(req, tenantId, ssoUserId))) {
     throw new ForbiddenError(
       req.isHeadlessAccess
         ? requiredRolesMessage(requiredRoles)
@@ -115,23 +146,30 @@ const ensureUserHasRoles = async (
 
 const handleAccessError = (
   error: unknown,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) => {
-  logger.error('Tenant access check failed:', {
-    error: getErrorMessage(error),
-  })
-  if (error instanceof ForbiddenError) {
-    sendErrorResponse(
-      res,
-      'Authorization Failure',
-      error.message,
-      error.statusCode,
-      'Forbidden',
-    )
+  if (!(error instanceof ForbiddenError)) {
+    logger.error('Tenant access check failed', {
+      error: getErrorMessage(error),
+    })
+    next(error)
     return
   }
-  next(error)
+  logger.warn('Tenant access check failed', {
+    error: error.message,
+    route: req.route?.path,
+    ...getSecurityCaller(req),
+  })
+  countRefusedRequest('tenant_access_denied')
+  sendErrorResponse(
+    res,
+    'Authorization Failure',
+    error.message,
+    error.statusCode,
+    'Forbidden',
+  )
 }
 
 export const checkTenantAccess = (
@@ -159,7 +197,7 @@ export const checkTenantAccess = (
       await ensureUserHasRoles(req, tenantId, requiredRoles)
       next()
     } catch (error: unknown) {
-      handleAccessError(error, res, next)
+      handleAccessError(error, req, res, next)
     }
   }
 }

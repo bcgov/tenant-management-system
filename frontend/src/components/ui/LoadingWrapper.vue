@@ -3,17 +3,15 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 
 // --- Component Interface -----------------------------------------------------
 
-const props = withDefaults(
-  defineProps<{
-    delayMilliseconds?: number
-    loading: boolean
-    loadingMessage?: string
-  }>(),
-  {
-    delayMilliseconds: 300,
-    loadingMessage: undefined,
-  },
-)
+const {
+  delayMilliseconds = 300,
+  loading,
+  loadingMessage = 'Loading...',
+} = defineProps<{
+  delayMilliseconds?: number
+  loading: boolean
+  loadingMessage?: string
+}>()
 
 // --- Component State ---------------------------------------------------------
 
@@ -23,12 +21,12 @@ let timeout: ReturnType<typeof globalThis.setTimeout> | null = null
 // --- Watchers and Effects ----------------------------------------------------
 
 watch(
-  () => props.loading,
+  () => loading,
   (isLoading) => {
     if (isLoading) {
       timeout = globalThis.setTimeout(() => {
         showSpinner.value = true
-      }, props.delayMilliseconds)
+      }, delayMilliseconds)
     } else {
       showSpinner.value = false
       if (timeout) {
@@ -53,14 +51,14 @@ onBeforeUnmount(() => {
   <v-container class="ma-0 pa-0">
     <v-row v-if="loading && showSpinner" class="align-center justify-center">
       <v-col class="text-center" cols="auto">
-        <v-progress-circular class="mt-8" data-testid="spinner" indeterminate />
-        <div v-if="loadingMessage" class="mt-2" data-testid="message">
+        <v-progress-circular class="mt-8" indeterminate />
+        <div v-if="loadingMessage" class="mt-2">
           {{ loadingMessage }}
         </div>
       </v-col>
     </v-row>
     <template v-else-if="!loading">
-      <div data-testid="content">
+      <div>
         <slot />
       </div>
     </template>

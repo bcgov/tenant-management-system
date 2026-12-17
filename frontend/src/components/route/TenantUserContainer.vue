@@ -117,10 +117,6 @@ const handleRemoveRole = async (userId: UserId, roleId: RoleId) => {
 
 const handleRemoveUser = async (userId: UserId) => {
   try {
-    if (!userId) {
-      throw new Error('No user selected')
-    }
-
     await tenantStore.removeTenantUser(tenantId, userId)
     notification.success('User removed')
   } catch {

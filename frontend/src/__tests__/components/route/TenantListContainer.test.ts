@@ -26,6 +26,7 @@ import { DomainError } from '@/errors/domain/DomainError'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { toSsoUserId } from '@/models/ssouser.model'
 import vuetify from '@/plugins/vuetify'
+import { MINISTRIES } from '@/utils/constants'
 
 let currentAuthStore = createMockAuthStore()
 
@@ -43,52 +44,28 @@ vi.mock('@/composables/useNotification', () => ({
   }),
 }))
 
-beforeEach(() => {
-  currentAuthStore = createMockAuthStore()
-  mockTenantRequestStore()
-  mockTenantStore()
-  vi.clearAllMocks()
-})
-
-const requestDetails = {
-  description: 'description',
-  ministryName: 'ministryName',
-  name: 'name',
-}
-
-const tenantRequestDialogStub = {
-  data: () => ({ details: requestDetails }),
-  emits: ['clear-duplicate-error', 'submit', 'update:modelValue'],
-  name: 'TenantRequestDialog',
-  props: ['isDuplicateName', 'modelValue'],
-  template: `
-    <div role="dialog" v-show="modelValue">
-      <p v-if="isDuplicateName">Duplicate name</p>
-      <button @click="$emit('clear-duplicate-error')">clear</button>
-      <button @click="$emit('submit', details)">submit</button>
-      <button @click="$emit('update:modelValue', false)">close</button>
-    </div>
-  `,
-}
-
-const renderComponent = () => {
-  const user = userEvent.setup()
-
+const renderComponent = () =>
   render(TenantListContainer, {
     global: {
       plugins: [vuetify],
       stubs: {
-        LoadingWrapper: { template: '<div><slot /></div>' },
-        TenantRequestDialog: tenantRequestDialogStub,
+        RouterLink: {
+          props: ['to'],
+          template: '<a :href="to"><slot /></a>',
+        },
       },
     },
   })
 
-  return { user }
-}
-
 describe('TenantListContainer.vue', () => {
-  describe('onMounted', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    currentAuthStore = createMockAuthStore()
+    mockTenantRequestStore()
+    mockTenantStore()
+  })
+
+  describe('initialization', () => {
     it('fetches tenants on mount', async () => {
       const user = makeUser({
         ssoUser: makeSsoUser({
@@ -99,11 +76,11 @@ describe('TenantListContainer.vue', () => {
 
       renderComponent()
 
-      await waitFor(() =>
+      await waitFor(() => {
         expect(mockTenantStoreFetchTenants).toHaveBeenCalledWith(
           'user.ssoUser.ssoUserId',
-        ),
-      )
+        )
+      })
     })
 
     it('fetches pending tenant requests on mount', async () => {
@@ -116,143 +93,289 @@ describe('TenantListContainer.vue', () => {
 
       renderComponent()
 
-      await waitFor(() =>
+      await waitFor(() => {
         expect(
           mockTenantRequestStoreFetchPendingTenantRequests,
-        ).toHaveBeenCalledWith('user.ssoUser.ssoUserId'),
-      )
+        ).toHaveBeenCalledWith('user.ssoUser.ssoUserId')
+      })
     })
 
-    it('shows an error notification if fetching tenants fails', async () => {
+    it('shows an error when fetching tenants fails', async () => {
       mockTenantStoreFetchError(new Error('message'))
 
       renderComponent()
 
-      await waitFor(() =>
-        expect(mockError).toHaveBeenCalledWith('Failed to load tenants'),
-      )
+      await waitFor(() => {
+        expect(mockError).toHaveBeenCalledWith('Failed to load tenants')
+      })
     })
 
-    it('shows an error notification if fetching pending tenant requests fails', async () => {
+    it('shows an error when fetching pending requests fails', async () => {
       mockTenantRequestStoreError(new Error('message'))
 
       renderComponent()
 
-      await waitFor(() =>
+      await waitFor(() => {
         expect(mockError).toHaveBeenCalledWith(
           'Failed to load pending tenant requests',
-        ),
-      )
+        )
+      })
     })
 
-    it('shows the tenant when tenants exist', async () => {
+    it('shows existing tenants', async () => {
       mockTenantStore([makeTenant({ name: 'tenantName' })])
 
       renderComponent()
 
-      expect(await screen.findByText('tenantName')).toBeInTheDocument()
+      expect(await screen.findByText('tenantName')).toBeVisible()
     })
 
-    it('shows the pending tenant request when exists', async () => {
+    it('shows pending tenant requests', async () => {
       mockTenantRequestStore([makeTenantRequest({ name: 'tenantRequestName' })])
 
       renderComponent()
 
-      expect(await screen.findByText('tenantRequestName')).toBeInTheDocument()
+      expect(await screen.findByText('tenantRequestName')).toBeVisible()
     })
   })
 
-  describe('dialog', () => {
-    it('opens the dialog when the button is clicked', async () => {
-      const { user } = renderComponent()
+  describe('tenant request dialog', () => {
+    it('opens the dialog when requested', async () => {
+      const user = userEvent.setup()
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      renderComponent()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
 
       expect(screen.getByRole('dialog')).toBeVisible()
+      expect(screen.getByText('Request new tenant')).toBeVisible()
     })
 
-    it('closes the dialog when the dialog requests it', async () => {
-      const { user } = renderComponent()
+    it('closes the dialog when Cancel is clicked', async () => {
+      const user = userEvent.setup()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
+      renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
 
       expect(screen.getByRole('dialog')).toBeVisible()
 
-      await user.click(screen.getByRole('button', { name: 'close' }))
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() => {
+        expect(screen.getByText('Request new tenant')).not.toBeVisible()
+      })
+    })
+
+    it('does not submit an invalid request', async () => {
+      const user = userEvent.setup()
+
+      renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      expect(mockTenantRequestStoreCreateTenantRequest).not.toHaveBeenCalled()
     })
 
     it('submits a tenant request and closes the dialog', async () => {
+      const user = userEvent.setup()
       const testUser = makeUser()
       currentAuthStore = createMockAuthStore({ user: testUser })
-      const { user } = renderComponent()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
-      await user.click(screen.getByRole('button', { name: 'submit' }))
+      renderComponent()
 
-      await waitFor(() =>
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /Name of tenant/i }),
+        'New Tenant',
+      )
+      await user.click(
+        screen.getByRole('combobox', { name: /Ministry\/organization/i }),
+      )
+      await user.click(screen.getByRole('option', { name: MINISTRIES[0] }))
+      await user.type(
+        screen.getByRole('textbox', { name: /Description of tenant/i }),
+        'Test tenant description',
+      )
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      await waitFor(() => {
         expect(mockTenantRequestStoreCreateTenantRequest).toHaveBeenCalledWith(
-          requestDetails,
+          {
+            description: 'Test tenant description',
+            ministryName: MINISTRIES[0],
+            name: 'New Tenant',
+          },
           testUser,
-        ),
-      )
+        )
+      })
+
       expect(mockSuccess).toHaveBeenCalledWith('Tenant request submitted')
-      await waitFor(() =>
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-      )
+
+      await waitFor(() => {
+        expect(screen.getByText('Request new tenant')).not.toBeVisible()
+      })
     })
 
-    it('flags a duplicate name when a DuplicateEntityError is thrown', async () => {
+    it('shows a duplicate-name validation error', async () => {
+      const user = userEvent.setup()
       mockTenantRequestStoreError(new DuplicateEntityError('oops'))
-      const { user } = renderComponent()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
-      await user.click(screen.getByRole('button', { name: 'submit' }))
+      renderComponent()
 
-      expect(await screen.findByText('Duplicate name')).toBeInTheDocument()
-    })
-
-    it('clears the duplicate name error when requested by the dialog', async () => {
-      mockTenantRequestStoreError(new DuplicateEntityError('oops'))
-      const { user } = renderComponent()
-
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
-      await user.click(screen.getByRole('button', { name: 'submit' }))
-
-      expect(await screen.findByText('Duplicate name')).toBeInTheDocument()
-
-      await user.click(screen.getByRole('button', { name: 'clear' }))
-
-      await waitFor(() =>
-        expect(screen.queryByText('Duplicate name')).not.toBeInTheDocument(),
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
       )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /Name of tenant/i }),
+        'Duplicate Tenant',
+      )
+      await user.click(
+        screen.getByRole('combobox', { name: /Ministry\/organization/i }),
+      )
+      await user.click(screen.getByRole('option', { name: MINISTRIES[0] }))
+      await user.type(
+        screen.getByRole('textbox', { name: /Description of tenant/i }),
+        'Test tenant description',
+      )
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      expect(
+        await screen.findByText(
+          'Name must be unique for this ministry/organization',
+        ),
+      ).toBeVisible()
     })
 
-    it('shows an error notification on DomainError with userMessage', async () => {
+    it('clears the duplicate-name error when the name changes', async () => {
+      const user = userEvent.setup()
+      mockTenantRequestStoreError(new DuplicateEntityError('oops'))
+
+      renderComponent()
+
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
+
+      const nameInput = screen.getByRole('textbox', {
+        name: /Name of tenant/i,
+      })
+
+      await user.type(nameInput, 'Duplicate Tenant')
+      await user.click(
+        screen.getByRole('combobox', { name: /Ministry\/organization/i }),
+      )
+      await user.click(screen.getByRole('option', { name: MINISTRIES[0] }))
+      await user.type(
+        screen.getByRole('textbox', { name: /Description of tenant/i }),
+        'Test tenant description',
+      )
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      expect(
+        await screen.findByText(
+          'Name must be unique for this ministry/organization',
+        ),
+      ).toBeVisible()
+
+      await user.clear(nameInput)
+      await user.type(nameInput, 'Unique Tenant')
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText(
+            'Name must be unique for this ministry/organization',
+          ),
+        ).not.toBeInTheDocument()
+      })
+    })
+
+    it('shows the API message for a DomainError', async () => {
+      const user = userEvent.setup()
       mockTenantRequestStoreError(new DomainError('message', 'userMessage'))
-      const { user } = renderComponent()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
-      await user.click(screen.getByRole('button', { name: 'submit' }))
+      renderComponent()
 
-      await waitFor(() => expect(mockError).toHaveBeenCalledWith('userMessage'))
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /Name of tenant/i }),
+        'New Tenant',
+      )
+      await user.click(
+        screen.getByRole('combobox', { name: /Ministry\/organization/i }),
+      )
+      await user.click(screen.getByRole('option', { name: MINISTRIES[0] }))
+      await user.type(
+        screen.getByRole('textbox', { name: /Description of tenant/i }),
+        'Test tenant description',
+      )
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      await waitFor(() => {
+        expect(mockError).toHaveBeenCalledWith('userMessage')
+      })
     })
 
-    it('shows an error notification on DomainError without userMessage', async () => {
+    it('shows a generic error when the API provides no user message', async () => {
+      const user = userEvent.setup()
       mockTenantRequestStoreError(new DomainError('message'))
-      const { user } = renderComponent()
 
-      await user.click(screen.getByRole('button', { name: 'Request a tenant' }))
-      await user.click(screen.getByRole('button', { name: 'submit' }))
+      renderComponent()
 
-      await waitFor(() =>
+      await user.click(
+        await screen.findByRole('button', { name: 'Request a tenant' }),
+      )
+
+      await user.type(
+        screen.getByRole('textbox', { name: /Name of tenant/i }),
+        'New Tenant',
+      )
+      await user.click(
+        screen.getByRole('combobox', { name: /Ministry\/organization/i }),
+      )
+      await user.click(screen.getByRole('option', { name: MINISTRIES[0] }))
+      await user.type(
+        screen.getByRole('textbox', { name: /Description of tenant/i }),
+        'Test tenant description',
+      )
+
+      await user.click(
+        screen.getByRole('button', { name: 'Create tenant request' }),
+      )
+
+      await waitFor(() => {
         expect(mockError).toHaveBeenCalledWith(
           'Failed to create the new tenant',
-        ),
-      )
+        )
+      })
     })
   })
 })

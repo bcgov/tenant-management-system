@@ -1,8 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import { makeGroup, makeGroupUser, makeTenant } from '@/__tests__/__factories__'
 
@@ -11,13 +8,12 @@ import { type Group } from '@/models/group.model'
 import { toGroupUserId } from '@/models/groupuser.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 import { currentUserHasRole } from '@/utils/permissions'
 
 vi.mock('@/utils/permissions', () => ({
   currentUserHasRole: vi.fn(),
 }))
-
-const vuetify = createVuetify({ components, directives })
 
 const groupMemberTableStub = {
   emits: ['add-member', 'remove-member'],

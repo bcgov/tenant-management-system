@@ -15,7 +15,7 @@ setup('authenticate', async ({ page }) => {
 
   await page.goto('/')
 
-  await page.getByTestId('button-primary').filter({ hasText: 'IDIR' }).click()
+  await page.getByRole('button', { name: 'IDIR' }).click()
 
   if (authMode === 'keycloak') {
     await expect(page).toHaveURL(

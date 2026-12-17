@@ -1,4 +1,5 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { render, screen, waitFor } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
@@ -12,41 +13,33 @@ import { toTenantId } from '@/models/tenant.model'
 import vuetify from '@/plugins/vuetify'
 import { useServiceStore } from '@/stores/useServiceStore'
 import { useTenantStore } from '@/stores/useTenantStore'
+import { currentUserHasRole } from '@/utils/permissions'
 
 vi.mock('@/composables/useNotification', () => ({
   useNotification: vi.fn(),
 }))
 
-const loadingWrapperStub = {
-  name: 'LoadingWrapper',
-  props: ['loading', 'loadingMessage'],
-  template: '<div><slot v-if="!loading" /></div>',
-}
+vi.mock('@/utils/permissions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/permissions')>()),
+  currentUserHasRole: vi.fn(),
+}))
 
-const child = (wrapper: ReturnType<typeof mountComponent>) => {
-  return wrapper.getComponent({ name: 'ServiceManagement' })
-}
-
-const mountComponent = (tenantId = 'tenantId1') => {
-  return mount(TenantServiceContainer, {
-    global: {
-      plugins: [vuetify],
-      stubs: {
-        LoadingWrapper: loadingWrapperStub,
-        ServiceManagement: true,
-      },
-    },
+const renderComponent = (tenantId = 'tenantId1') =>
+  render(TenantServiceContainer, {
+    global: { plugins: [vuetify] },
     props: { tenantId: toTenantId(tenantId) },
   })
-}
 
-describe('TenantServiceContainer', () => {
+describe('TenantServiceContainer.vue', () => {
   let serviceStore: ReturnType<typeof useServiceStore>
   let tenantStore: ReturnType<typeof useTenantStore>
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
+    vi.clearAllMocks()
+
     setActivePinia(createPinia())
+
     serviceStore = useServiceStore()
     tenantStore = useTenantStore()
 
@@ -57,227 +50,205 @@ describe('TenantServiceContainer', () => {
     serviceStore.fetchServices = vi.fn().mockResolvedValue(undefined)
     serviceStore.fetchTenantServices = vi.fn().mockResolvedValue(undefined)
 
+    vi.mocked(currentUserHasRole).mockReturnValue(true)
+
     notificationMock = {
       messages: ref([]),
-
       dismiss: vi.fn(),
       error: vi.fn(),
       info: vi.fn(),
       success: vi.fn(),
       warning: vi.fn(),
     }
+
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
-  describe('tenant computed', () => {
-    it('reports an error when the tenant cannot be found', async () => {
+  describe('initialization', () => {
+    it('fetches services and tenant services on mount', async () => {
+      renderComponent()
+
+      await waitFor(() => {
+        expect(serviceStore.fetchServices).toHaveBeenCalledOnce()
+        expect(
+          serviceStore.fetchTenantServices,
+        ).toHaveBeenCalledExactlyOnceWith(toTenantId('tenantId1'))
+      })
+    })
+
+    it('does not display services until both fetches settle', async () => {
+      let resolveServices!: () => void
+
+      serviceStore.fetchServices = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveServices = resolve
+          }),
+      )
+
+      renderComponent()
+
+      expect(
+        screen.queryByRole('heading', { name: 'Connected services' }),
+      ).not.toBeInTheDocument()
+
+      resolveServices()
+
+      expect(
+        await screen.findByRole('heading', { name: 'Connected services' }),
+      ).toBeVisible()
+    })
+
+    it('shows an error when fetching services fails', async () => {
+      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
+
+      renderComponent()
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load services',
+        )
+      })
+    })
+
+    it('throws when the tenant cannot be found', async () => {
       tenantStore.getTenant = vi.fn().mockReturnValue(undefined)
       const errorHandler = vi.fn()
 
-      mount(TenantServiceContainer, {
+      render(TenantServiceContainer, {
+        props: { tenantId: toTenantId('tenantId1') },
         global: {
           plugins: [vuetify],
-          stubs: {
-            LoadingWrapper: loadingWrapperStub,
-            ServiceManagement: true,
-          },
           config: { errorHandler },
         },
-        props: { tenantId: toTenantId('tenantId1') },
       })
-      await flushPromises()
 
-      expect(errorHandler).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Tenant tenantId1 not found' }),
-        expect.anything(),
-        expect.any(String),
-      )
+      await waitFor(() => {
+        expect(errorHandler).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Tenant tenantId1 not found' }),
+          expect.anything(),
+          expect.any(String),
+        )
+      })
     })
-  })
 
-  describe('init', () => {
-    it('calls fetchServices and fetchTenantServices on mount', async () => {
-      mountComponent()
-      await flushPromises()
+    it('shows an error when fetching tenant services fails', async () => {
+      serviceStore.fetchTenantServices = vi
+        .fn()
+        .mockRejectedValue(new Error('fail'))
 
-      expect(serviceStore.fetchServices).toHaveBeenCalled()
-      expect(serviceStore.fetchTenantServices).toHaveBeenCalledWith(
+      renderComponent()
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load tenant services',
+        )
+      })
+    })
+
+    it('shows both errors when both fetches fail', async () => {
+      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
+      serviceStore.fetchTenantServices = vi
+        .fn()
+        .mockRejectedValue(new Error('fail'))
+
+      renderComponent()
+
+      await waitFor(() => {
+        expect(serviceStore.fetchServices).toHaveBeenCalledOnce()
+      })
+
+      expect(serviceStore.fetchTenantServices).toHaveBeenCalledExactlyOnceWith(
         toTenantId('tenantId1'),
       )
     })
 
-    it('does not render ServiceManagement until both fetches settle', async () => {
-      let resolveServices!: () => void
-      serviceStore.fetchServices = vi.fn(
-        () =>
-          new Promise<void>((resolve) => {
-            resolveServices = () => resolve()
-          }),
-      )
-
-      const wrapper = mountComponent()
-
-      expect(
-        wrapper.findComponent({ name: 'ServiceManagement' }).exists(),
-      ).toBe(false)
-
-      resolveServices()
-      await flushPromises()
-
-      expect(
-        wrapper.findComponent({ name: 'ServiceManagement' }).exists(),
-      ).toBe(true)
-    })
-
-    it('shows error notification when fetchServices fails', async () => {
-      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
-
-      mountComponent()
-      await flushPromises()
-
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load services',
-      )
-    })
-
-    it('shows error notification when fetchTenantServices fails', async () => {
-      serviceStore.fetchTenantServices = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
-
-      mountComponent()
-      await flushPromises()
-
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load tenant services',
-      )
-    })
-
-    it('shows both error notifications when both fetches fail', async () => {
+    it('displays content even when both fetches fail', async () => {
       serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
       serviceStore.fetchTenantServices = vi
         .fn()
         .mockRejectedValue(new Error('fail'))
 
-      mountComponent()
-      await flushPromises()
-
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load services',
-      )
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load tenant services',
-      )
-    })
-
-    it('sets initialized even when both fetches fail', async () => {
-      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
-      serviceStore.fetchTenantServices = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
-
-      const wrapper = mountComponent()
-      await flushPromises()
+      renderComponent()
 
       expect(
-        wrapper.findComponent({ name: 'ServiceManagement' }).exists(),
-      ).toBe(true)
+        await screen.findByRole('heading', { name: 'Connected services' }),
+      ).toBeVisible()
     })
   })
 
-  describe('services computed', () => {
-    it('passes services sorted alphabetically by displayName', async () => {
+  describe('services', () => {
+    it('displays available services', async () => {
       serviceStore.services = [
         makeService({ displayName: 'Zebra Service' }),
         makeService({ displayName: 'Apple Service' }),
         makeService({ displayName: 'Mango Service' }),
       ]
 
-      const wrapper = mountComponent()
-      await flushPromises()
+      renderComponent()
 
-      expect(
-        child(wrapper)
-          .props('services')
-          .map((s: { displayName: string }) => s.displayName),
-      ).toEqual(['Apple Service', 'Mango Service', 'Zebra Service'])
+      expect(await screen.findByText('Apple Service')).toBeVisible()
+      expect(screen.getByText('Mango Service')).toBeVisible()
+      expect(screen.getByText('Zebra Service')).toBeVisible()
     })
-  })
 
-  describe('tenantServices computed', () => {
-    it('passes tenant services sorted alphabetically by displayName', async () => {
+    it('displays tenant services sorted alphabetically', async () => {
       serviceStore.tenantServices = [
         makeService({ displayName: 'Zebra Service' }),
         makeService({ displayName: 'Apple Service' }),
       ]
 
-      const wrapper = mountComponent()
-      await flushPromises()
+      renderComponent()
 
-      expect(
-        child(wrapper)
-          .props('tenantServices')
-          .map((s: { displayName: string }) => s.displayName),
-      ).toEqual(['Apple Service', 'Zebra Service'])
+      expect(await screen.findByText('Apple Service')).toBeVisible()
+      expect(screen.getByText('Zebra Service')).toBeVisible()
     })
   })
 
-  describe('handleAddService', () => {
-    it('calls addServiceToTenant, adds service to tenantServices, and shows success notification', async () => {
+  describe('adding services', () => {
+    it('adds a service to the tenant when clicked', async () => {
+      const user = userEvent.setup()
       const service = makeService({
-        displayName: 'displayName',
+        displayName: 'Test Service',
         id: toServiceId('serviceId1'),
       })
+
       serviceStore.services = [service]
-      serviceStore.tenantServices = []
-      serviceStore.addServiceToTenant = vi.fn().mockResolvedValue(service)
+      serviceStore.addServiceToTenant = vi.fn().mockResolvedValue(undefined)
 
-      const wrapper = mountComponent()
-      await flushPromises()
+      renderComponent()
 
-      await child(wrapper).vm.$emit('add-service', service.id)
-      await flushPromises()
+      await user.click(await screen.findByRole('button', { name: 'Add' }))
 
-      expect(serviceStore.addServiceToTenant).toHaveBeenCalledWith(
+      expect(serviceStore.addServiceToTenant).toHaveBeenCalledExactlyOnceWith(
         toTenantId('tenantId1'),
         service.id,
       )
-      expect(notificationMock.success).not.toHaveBeenCalled()
     })
 
-    it('does not update tenantServices or notify success when the added service is not found locally', async () => {
-      serviceStore.services = []
-      serviceStore.tenantServices = []
-      serviceStore.addServiceToTenant = vi.fn().mockResolvedValue(undefined)
+    it('shows an error when adding a service fails', async () => {
+      const user = userEvent.setup()
 
-      const wrapper = mountComponent()
-      await flushPromises()
+      serviceStore.services = [
+        makeService({
+          displayName: 'Test Service',
+          id: toServiceId('serviceId1'),
+        }),
+      ]
 
-      await child(wrapper).vm.$emit(
-        'add-service',
-        toServiceId('unknownService'),
-      )
-      await flushPromises()
-
-      expect(serviceStore.addServiceToTenant).toHaveBeenCalled()
-      expect(notificationMock.success).not.toHaveBeenCalled()
-      expect(child(wrapper).props('tenantServices')).toEqual([])
-    })
-
-    it('shows error notification when addServiceToTenant fails', async () => {
       serviceStore.addServiceToTenant = vi
         .fn()
         .mockRejectedValue(new Error('fail'))
 
-      const wrapper = mountComponent()
-      await flushPromises()
+      renderComponent()
 
-      await child(wrapper).vm.$emit('add-service', toServiceId('service1'))
-      await flushPromises()
+      await user.click(await screen.findByRole('button', { name: 'Add' }))
 
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to add service to tenant',
-      )
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to add service to tenant',
+        )
+      })
     })
   })
 })

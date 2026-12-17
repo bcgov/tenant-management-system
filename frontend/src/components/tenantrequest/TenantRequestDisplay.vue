@@ -9,7 +9,7 @@ import { TENANT_REQUEST_STATUS } from '@/utils/constants'
 
 // --- Component Interface -----------------------------------------------------
 
-const props = defineProps<{
+const { isDuplicateName, tenantRequest } = defineProps<{
   isDuplicateName: boolean
   tenantRequest: TenantRequest
 }>()
@@ -25,14 +25,13 @@ const emit = defineEmits<{
 
 const form = ref<InstanceType<typeof VForm>>()
 const formData = reactive({
-  name: props.tenantRequest.name,
+  name: tenantRequest.name,
   rejectionNotes: '',
   status:
-    props.tenantRequest.status === TENANT_REQUEST_STATUS.NEW.value
+    tenantRequest.status === TENANT_REQUEST_STATUS.NEW.value
       ? null
-      : props.tenantRequest.status,
+      : tenantRequest.status,
 })
-const isFormValid = ref(false)
 
 const isNameEditable = ref(false)
 
@@ -44,7 +43,7 @@ const statusOptions = [
 // --- Computed Values ---------------------------------------------------------
 
 const isReadonly = computed(() => {
-  return props.tenantRequest.status !== TENANT_REQUEST_STATUS.NEW.value
+  return tenantRequest.status !== TENANT_REQUEST_STATUS.NEW.value
 })
 
 const showNotesField = computed(() => {
@@ -56,7 +55,7 @@ const showNotesField = computed(() => {
 // When parent sets the duplicated name flag, force re-validation so that the
 // message is displayed.
 watch(
-  () => props.isDuplicateName,
+  () => isDuplicateName,
   async () => {
     isNameEditable.value = true
     await nextTick()
@@ -77,7 +76,7 @@ watch(
 watch(
   () => formData.status,
   () => {
-    formData.name = props.tenantRequest.name
+    formData.name = tenantRequest.name
     formData.rejectionNotes = ''
     isNameEditable.value = false
   },
@@ -90,9 +89,9 @@ const handleCancel = () => {
 }
 
 const handleSubmit = async () => {
-  await form.value?.validate()
+  const result = await form.value?.validate()
 
-  if (isFormValid.value) {
+  if (result?.valid) {
     if (formData.status === TENANT_REQUEST_STATUS.APPROVED.value) {
       isNameEditable.value = false
       emit('approved', formData.name.trim())
@@ -108,10 +107,9 @@ const rules = {
   maxLength: (max: number) => (value: string) =>
     !value || value.length <= max || `Must be ${max} characters or less`,
   notDuplicated: () =>
-    !props.isDuplicateName ||
-    'Name must be unique for this ministry/organization',
+    !isDuplicateName || 'Name must be unique for this ministry/organization',
   notSameName: (value: string) =>
-    value.trim() !== props.tenantRequest.name.trim() ||
+    value.trim() !== tenantRequest.name.trim() ||
     'Name must be unique for this ministry/organization',
   required: (value: string) => {
     if (!value) {
@@ -130,7 +128,7 @@ const rules = {
 <template>
   <h1 class="text-wrap">Tenant request: {{ tenantRequest.name }}</h1>
 
-  <v-form ref="form" v-model="isFormValid">
+  <v-form ref="form">
     <v-row>
       <v-col cols="12" md="4">
         <v-text-field

@@ -67,16 +67,16 @@ jobs:
       packages: backend frontend migrations
       target: ${{ github.event.number || inputs.target }}
 
-  cleanup-db-gold-dev: # TODO move it off to another action later.
+  cleanup-db-gold-dev:
     name: Remove DB User from Crunchy
     environment: gold-dev
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     env:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@45d8c7f7d0d5e3b15786cb99a83f410e01547133 # v0.9.0
+      - uses: bcgov/actions-openshift/crunchy@4f90febac02688f457ab02f1b596aa069a118280 # v0.13.0
         name: Remove PR Specific User
         with:
           release_name: cstar-db
@@ -86,17 +86,17 @@ jobs:
           oc_token: ${{ env.oc_token }}
           oc_server: ${{ env.oc_server }}
 
-  cleanup-db-golddr-dev: # TODO move it off to another action later.
+  cleanup-db-golddr-dev:
     if: github.event_name != 'pull_request'
     name: Remove DB User from Crunchy
     environment: golddr-dev
-    runs-on: ubuntu-26.04
+    runs-on: bcgov-azure-lz-live-github-managed-runner
     env:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
       oc_server: ${{ vars.OC_SERVER }}
     steps:
-      - uses: bcgov/actions-openshift/crunchy@45d8c7f7d0d5e3b15786cb99a83f410e01547133 # v0.9.0
+      - uses: bcgov/actions-openshift/crunchy@4f90febac02688f457ab02f1b596aa069a118280 # v0.13.0
         name: Remove PR Specific User
         with:
           release_name: cstar-db

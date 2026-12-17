@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeTenantRequest } from '@/__tests__/__factories__'
 
@@ -9,8 +8,7 @@ import {
   type TenantRequest,
   toTenantRequestId,
 } from '@/models/tenantrequest.model'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const tenantRequests = [
   makeTenantRequest({ id: toTenantRequestId('1'), name: 'Z Is Last' }),

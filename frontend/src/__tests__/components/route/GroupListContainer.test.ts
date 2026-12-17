@@ -1,75 +1,48 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import userEvent from '@testing-library/user-event'
+import { render, screen, waitFor } from '@testing-library/vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 
-import { makeGroup, makeTenant, makeUser } from '@/__tests__/__factories__'
+import {
+  makeGroup,
+  makeRoleTenantOwner,
+  makeTenant,
+  makeUser,
+} from '@/__tests__/__factories__'
 import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import GroupListContainer from '@/components/route/GroupListContainer.vue'
+import { useNotification } from '@/composables/useNotification'
 import { DomainError } from '@/errors/domain/DomainError'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { ServerError } from '@/errors/domain/ServerError'
+import { toGroupId } from '@/models/group.model'
 import { toTenantId } from '@/models/tenant.model'
 import { toUserId } from '@/models/user.model'
+import vuetify from '@/plugins/vuetify'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
-import { currentUserHasRole } from '@/utils/permissions'
-
-const mockError = vi.fn()
-const mockSuccess = vi.fn()
 
 vi.mock('@/composables/useNotification', () => ({
-  useNotification: () => ({
-    error: mockError,
-    success: mockSuccess,
-  }),
+  useNotification: vi.fn(),
 }))
 
 let currentAuthStore = createMockAuthStore()
-
 vi.mock('@/stores/useAuthStore', () => ({
   useAuthStore: () => currentAuthStore,
 }))
 
-vi.mock('@/utils/permissions', () => ({
-  currentUserHasRole: vi.fn(),
-}))
-
-const mountComponent = () =>
-  mount(GroupListContainer, {
+const renderComponent = ({ tenantId = 'tenantIdDefault' } = {}) =>
+  render(GroupListContainer, {
     props: {
-      tenantId: toTenantId('tenantId1'),
+      tenantId: toTenantId(tenantId),
     },
     global: {
+      plugins: [vuetify],
       stubs: {
-        ButtonPrimary: {
-          emits: ['click'],
-          name: 'ButtonPrimary',
-          template: `
-            <button @click="$emit('click')">
-              create
-            </button>
-          `,
-        },
-        GroupCreateDialog: {
-          emits: ['clear-duplicate-error', 'submit', 'update:modelValue'],
-          name: 'GroupCreateDialog',
-          props: ['isDuplicateName', 'modelValue'],
-          template: '<div />',
-        },
-        GroupList: {
-          name: 'GroupList',
-          props: ['groups', 'tenant'],
-          template: '<div />',
-        },
-        'v-col': {
-          template: '<div><slot /></div>',
-        },
-        'v-container': {
-          template: '<div><slot /></div>',
-        },
-        'v-row': {
-          template: '<div><slot /></div>',
+        RouterLink: {
+          template: '<a><slot /></a>',
         },
       },
     },
@@ -78,288 +51,531 @@ const mountComponent = () =>
 describe('GroupListContainer', () => {
   let groupStore: ReturnType<typeof useGroupStore>
   let tenantStore: ReturnType<typeof useTenantStore>
+  let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
     setActivePinia(createPinia())
-    vi.clearAllMocks()
 
-    currentAuthStore = createMockAuthStore({
-      user: makeUser(),
-    })
+    currentAuthStore = createMockAuthStore({ user: makeUser() })
 
     groupStore = useGroupStore()
     groupStore.groups = []
+    groupStore.addGroup = vi.fn()
+    groupStore.addGroupUser = vi.fn()
 
     tenantStore = useTenantStore()
-    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId1') })]
+    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
 
-    vi.mocked(currentUserHasRole).mockReturnValue(false)
+    notificationMock = {
+      messages: ref([]),
+      dismiss: vi.fn(),
+      error: vi.fn(),
+      info: vi.fn(),
+      success: vi.fn(),
+      warning: vi.fn(),
+    }
+    vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
-  it('throws an error when tenant is not found', () => {
+  it('throws an error when the tenant is not found', () => {
     tenantStore.getTenant = vi.fn().mockReturnValue(undefined)
 
-    expect(() => mountComponent()).toThrow('Tenant tenantId1 not found')
+    expect(() => renderComponent()).toThrow('Tenant tenantIdDefault not found')
   })
 
   describe('create button', () => {
-    it('shows when user is admin and no groups', () => {
-      groupStore.groups = []
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
+    it('shows when the user is a tenant owner and no groups exist', () => {
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      const wrapper = mountComponent()
+      renderComponent({ tenantId: 'tenantId' })
 
-      expect(wrapper.findComponent({ name: 'ButtonPrimary' }).exists()).toBe(
-        true,
-      )
+      expect(
+        screen.getByRole('button', { name: 'Create a group' }),
+      ).toBeInTheDocument()
     })
 
-    it('shows when user is admin and has groups', () => {
-      groupStore.groups = [makeGroup()]
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
+    it('shows when the user is a tenant owner and groups exist', () => {
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.groups = [makeGroup({ name: 'My Group' })]
 
-      const wrapper = mountComponent()
+      renderComponent({ tenantId: 'tenantId' })
 
-      expect(wrapper.findComponent({ name: 'ButtonPrimary' }).exists()).toBe(
-        true,
-      )
+      expect(
+        screen.getByRole('button', { name: 'Create a group' }),
+      ).toBeInTheDocument()
     })
 
-    it('hides when user is not admin and no groups', () => {
-      groupStore.groups = []
-      vi.mocked(currentUserHasRole).mockReturnValue(false)
+    it('hides when the user is not an admin and no groups exist', () => {
+      const currentUser = makeUser()
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      const wrapper = mountComponent()
+      renderComponent({ tenantId: 'tenantId' })
 
-      expect(wrapper.findComponent({ name: 'ButtonPrimary' }).exists()).toBe(
-        false,
-      )
+      expect(
+        screen.queryByRole('button', { name: 'Create a group' }),
+      ).not.toBeInTheDocument()
     })
 
-    it('hides when user is not admin and has groups', () => {
-      groupStore.groups = [makeGroup()]
-      vi.mocked(currentUserHasRole).mockReturnValue(false)
+    it('hides when the user is not an admin and groups exist', () => {
+      const currentUser = makeUser()
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.groups = [makeGroup({ name: 'My Group' })]
 
-      const wrapper = mountComponent()
+      renderComponent({ tenantId: 'tenantId' })
 
-      expect(wrapper.findComponent({ name: 'ButtonPrimary' }).exists()).toBe(
-        false,
-      )
+      expect(
+        screen.queryByRole('button', { name: 'Create a group' }),
+      ).not.toBeInTheDocument()
     })
   })
 
-  describe('template', () => {
-    it('renders empty state when no groups exist', () => {
-      const wrapper = mountComponent()
+  describe('group list', () => {
+    it('renders the empty state when no groups exist', () => {
+      renderComponent()
 
-      expect(wrapper.text()).toContain('No groups yet')
+      expect(
+        screen.getByRole('heading', { name: 'No groups yet' }),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByText('No groups have been created for this tenant yet.', {
+          exact: false,
+        }),
+      ).toBeInTheDocument()
     })
 
-    it('renders GroupList when groups exist', () => {
-      groupStore.groups = [makeGroup()]
+    it('renders groups when they exist', () => {
+      groupStore.groups = [makeGroup({ name: 'My Group' })]
 
-      const wrapper = mountComponent()
+      renderComponent()
 
-      expect(wrapper.findComponent({ name: 'GroupList' }).exists()).toBe(true)
+      expect(
+        screen.getByRole('heading', { name: 'Groups' }),
+      ).toBeInTheDocument()
+      expect(screen.getByText('My Group')).toBeInTheDocument()
+      expect(
+        screen.queryByRole('heading', { name: 'No groups yet' }),
+      ).not.toBeInTheDocument()
     })
   })
 
   describe('dialog', () => {
-    it('opens create dialog when create button clicked', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
+    it('opens and closes the create dialog', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      const wrapper = mountComponent()
-      await wrapper.findComponent({ name: 'ButtonPrimary' }).trigger('click')
-
-      expect(
-        wrapper
-          .findComponent({ name: 'GroupCreateDialog' })
-          .props('modelValue'),
-      ).toBe(true)
-    })
-
-    it('updates dialog visibility when dialog emits update:modelValue', async () => {
-      const wrapper = mountComponent()
-      const dialog = wrapper.findComponent({ name: 'GroupCreateDialog' })
-
-      expect(dialog.props('modelValue')).toBe(false)
-
-      await dialog.vm.$emit('update:modelValue', true)
-
-      expect(dialog.props('modelValue')).toBe(true)
-
-      await dialog.vm.$emit('update:modelValue', false)
-
-      expect(dialog.props('modelValue')).toBe(false)
-    })
-
-    it('clears duplicate error when requested', async () => {
-      const wrapper = mountComponent()
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('clear-duplicate-error')
+      renderComponent({ tenantId: 'tenantId' })
 
       expect(
-        wrapper
-          .findComponent({ name: 'GroupCreateDialog' })
-          .props('isDuplicateName'),
-      ).toBe(false)
+        screen.queryByRole('heading', { name: 'Create a group' }),
+      ).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+
+      expect(
+        screen.getByRole('heading', { name: 'Create a group' }),
+      ).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole('heading', { name: 'Create a group' }),
+        ).not.toBeInTheDocument()
+      })
     })
   })
 
-  describe('handleGroupCreate', () => {
-    it('creates group without adding user', async () => {
+  describe('group creation', () => {
+    it('creates a group without adding the current user', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
       groupStore.addGroupUser = vi.fn()
 
-      const wrapper = mountComponent()
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
+      expect(
+        screen.getByRole('heading', { name: 'Create a group' }),
+      ).toBeInTheDocument()
 
-      expect(groupStore.addGroup).toHaveBeenCalled()
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(groupStore.addGroup).toHaveBeenCalledWith(
+          'tenantId',
+          'Group name',
+          'Group description',
+        )
+      })
       expect(groupStore.addGroupUser).not.toHaveBeenCalled()
-      expect(mockSuccess).not.toHaveBeenCalled()
+      expect(notificationMock.success).not.toHaveBeenCalled()
     })
 
-    it('shows group duplicate error', async () => {
+    it('trims details before creating the group', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
+
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        ' Group name ',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        ' Group description ',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(groupStore.addGroup).toHaveBeenCalledWith(
+          'tenantId',
+          'Group name',
+          'Group description',
+        )
+      })
+    })
+
+    it('shows a duplicate-name error and clears it when the name changes', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi
         .fn()
         .mockRejectedValue(new DuplicateEntityError())
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Duplicate name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
 
       expect(
-        wrapper
-          .findComponent({ name: 'GroupCreateDialog' })
-          .props('isDuplicateName'),
-      ).toBe(true)
+        await screen.findByText(
+          'This name is already in use. Please choose a unique group name.',
+        ),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: 'Create a group' }),
+      ).toBeInTheDocument()
+
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        ' changed',
+      )
+
+      await waitFor(() => {
+        expect(
+          screen.queryByText(
+            'This name is already in use. Please choose a unique group name.',
+          ),
+        ).not.toBeInTheDocument()
+      })
     })
 
-    it('shows group domain error message', async () => {
+    it('shows the user message from a DomainError', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi
         .fn()
         .mockRejectedValue(new DomainError('message', 'userMessage'))
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
 
-      expect(mockError).toHaveBeenCalledWith('userMessage')
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith('userMessage')
+      })
     })
 
-    it('shows group generic when domain error without user message', async () => {
+    it('shows the default message for a DomainError without a user message', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi
         .fn()
         .mockRejectedValue(new DomainError('message'))
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
 
-      expect(mockError).toHaveBeenCalledWith('Failed to create the new group')
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to create the new group',
+        )
+      })
     })
 
-    it('shows group server error message', async () => {
+    it('shows the user message from a ServerError', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi
         .fn()
         .mockRejectedValue(new ServerError('userMessage'))
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
-
-      expect(mockError).toHaveBeenCalledWith('userMessage')
-    })
-
-    it('shows group generic error when server error has no user message', async () => {
-      const error = new ServerError()
-      groupStore.addGroup = vi.fn().mockRejectedValue(error)
-      const wrapper = mountComponent()
-
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
-
-      expect(mockError).toHaveBeenCalledWith('Failed to create the new group')
-    })
-
-    it('shows group generic error when group creation fails unexpectedly', async () => {
-      groupStore.addGroup = vi.fn().mockRejectedValue(new Error('error'))
-      const wrapper = mountComponent()
-
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, false)
-      await flushPromises()
-
-      expect(mockError).toHaveBeenCalledWith('Failed to create the new group')
-    })
-
-    it('adds user when requested', async () => {
-      const user = makeUser({ id: toUserId('userId1') })
-      currentAuthStore = createMockAuthStore({
-        user: user,
-      })
-      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
-      groupStore.addGroupUser = vi.fn().mockResolvedValue(undefined)
-      const wrapper = mountComponent()
-
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, true)
-      await flushPromises()
-
-      expect(groupStore.addGroupUser).toHaveBeenCalledWith(
-        'tenantId1',
-        expect.anything(),
-        user,
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
       )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith('userMessage')
+      })
     })
 
-    it('shows user error when DomainError has user message', async () => {
+    it('shows the default message for a ServerError without a user message', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.addGroup = vi.fn().mockRejectedValue(new ServerError())
+
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to create the new group',
+        )
+      })
+    })
+
+    it('shows the default message when group creation fails unexpectedly', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.addGroup = vi.fn().mockRejectedValue(new Error('unexpected'))
+
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to create the new group',
+        )
+      })
+    })
+
+    it('adds the current user when requested', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId'),
+        roles: [makeRoleTenantOwner()],
+      })
+      const group = makeGroup({ id: toGroupId('groupId') })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      groupStore.addGroup = vi.fn().mockResolvedValue(group)
+      groupStore.addGroupUser = vi.fn().mockResolvedValue(undefined)
+
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: 'Add me as a user to this group',
+        }),
+      )
+
+      expect(
+        screen.getByRole('checkbox', {
+          name: 'Add me as a user to this group',
+        }),
+      ).toBeChecked()
+
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(groupStore.addGroupUser).toHaveBeenCalledWith(
+          'tenantId',
+          group.id,
+          currentUser,
+        )
+      })
+      expect(notificationMock.success).toHaveBeenCalledWith('Member added')
+    })
+
+    it('shows the user message when adding the current user fails with a DomainError', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
       groupStore.addGroupUser = vi
         .fn()
         .mockRejectedValue(new DomainError('message', 'userMessage'))
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, true)
-      await flushPromises()
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
+      )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: 'Add me as a user to this group',
+        }),
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
 
-      expect(mockError).toHaveBeenCalledWith('userMessage')
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith('userMessage')
+      })
     })
 
-    it('shows user generic error when DomainError has no user message', async () => {
+    it('shows the default message when adding the current user fails without a user message', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
       groupStore.addGroupUser = vi
         .fn()
         .mockRejectedValue(new DomainError('message'))
-      const wrapper = mountComponent()
 
-      await wrapper
-        .findComponent({ name: 'GroupCreateDialog' })
-        .vm.$emit('submit', { description: 'description', name: 'name' }, true)
-      await flushPromises()
-
-      expect(mockError).toHaveBeenCalledWith(
-        'Failed to add the member to the new group',
+      renderComponent({ tenantId: 'tenantId' })
+      await user.click(screen.getByRole('button', { name: 'Create a group' }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'Group name',
       )
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group description/ }),
+        'Group description',
+      )
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: 'Add me as a user to this group',
+        }),
+      )
+      await user.click(screen.getByRole('button', { name: 'Create group' }))
+
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to add the member to the new group',
+        )
+      })
     })
   })
 })

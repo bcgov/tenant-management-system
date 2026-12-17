@@ -1,6 +1,6 @@
 import { type KeycloakTokenParsed } from 'keycloak-js'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useAuthStore } from '@/stores/useAuthStore'
 import { ROLES } from '@/utils/constants'
@@ -73,6 +73,8 @@ describe('useAuthStore', () => {
 
     mockTokenParsed = {}
   })
+
+  afterEach(() => vi.restoreAllMocks())
 
   describe('init', () => {
     it('maps idir user from the token', async () => {
@@ -196,6 +198,7 @@ describe('useAuthStore', () => {
     })
 
     it('does not set a user when JWT IdP is missing', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
       const store = useAuthStore()
       mockTokenParsed = {}
 
@@ -205,6 +208,7 @@ describe('useAuthStore', () => {
     })
 
     it('does not set a user when JWT IdP is unknown', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
       const store = useAuthStore()
       mockTokenParsed = { identity_provider: 'unknown' }
 
@@ -214,6 +218,7 @@ describe('useAuthStore', () => {
     })
 
     it('rethrows when Keycloak init fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
       const store = useAuthStore()
       mockInit.mockRejectedValueOnce(new Error('Keycloak Init Failed'))
 
