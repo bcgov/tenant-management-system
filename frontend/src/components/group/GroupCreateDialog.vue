@@ -13,8 +13,8 @@ const { isDuplicateName } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (event: 'clear-duplicate-error'): void
-  (event: 'submit', group: GroupDetailFields, addUser: boolean): void
+  'clear-duplicate-error': []
+  submit: [groupDetailFields: GroupDetailFields, addUser: boolean]
 }>()
 
 const dialogVisible = defineModel<boolean>()
@@ -27,7 +27,6 @@ const formData = ref<GroupDetailFields>({
   description: '',
   name: '',
 })
-const isFormValid = ref(false)
 
 // --- Watchers and Effects ----------------------------------------------------
 
@@ -57,7 +56,6 @@ watch(
         description: '',
         name: '',
       }
-      isFormValid.value = false
     }
   },
 )
@@ -119,7 +117,7 @@ const rules = {
         to manage.
       </v-card-subtitle>
       <v-card-text class="px-6 py-3">
-        <v-form ref="form" v-model="isFormValid">
+        <v-form ref="form">
           <v-text-field
             v-model="formData.name"
             :rules="[rules.required, rules.maxLength(150), rules.notDuplicated]"

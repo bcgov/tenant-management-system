@@ -36,11 +36,6 @@ const handleAddService = () => {
   isAdding.value = true
 }
 
-const handleCancel = () => {
-  isAdding.value = false
-  isDuplicateName.value = false
-}
-
 const handleServiceFilterClear = () => {
   serviceFilter.value = ''
   serviceFilterField.value?.focus()
@@ -51,7 +46,8 @@ const handleSubmit = async (serviceDetails: ServiceDetailFields) => {
 
   try {
     await serviceStore.createService(serviceDetails)
-    handleCancel()
+    isAdding.value = false
+    isDuplicateName.value = false
   } catch (error) {
     if (error instanceof DuplicateEntityError) {
       isDuplicateName.value = true
@@ -99,7 +95,6 @@ init() // NOSONAR
     <template v-if="isAdding">
       <ServiceForm
         :is-duplicate-name="isDuplicateName"
-        @cancel="handleCancel"
         @clear-duplicate-error="isDuplicateName = false"
         @submit="handleSubmit"
       />

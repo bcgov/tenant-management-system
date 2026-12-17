@@ -30,7 +30,7 @@ const { isUserAdmin, groupMembers } = defineProps<{
 
 const emit = defineEmits<{
   'add-member': []
-  'remove-member': [GroupUser]
+  'remove-member': [groupUser: GroupUser]
 }>()
 
 // --- Component State ---------------------------------------------------------

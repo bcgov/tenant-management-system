@@ -25,11 +25,11 @@ const { isUserAdmin, roles, users } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'add-user': [User]
-  'remove-role': [User, Role]
-  'remove-user': [User]
-  'roles-changed': [User, RoleId[], RoleId[]]
-  'show-user-details': [UserId]
+  'add-user': [user: User]
+  'remove-role': [user: User, role: Role]
+  'remove-user': [user: User]
+  'roles-changed': [user: User, rolesToAdd: RoleId[], rolesToRemove: RoleId[]]
+  'show-user-details': [userId: UserId]
 }>()
 
 // --- Component State ---------------------------------------------------------
