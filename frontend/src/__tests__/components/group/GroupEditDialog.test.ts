@@ -1,15 +1,12 @@
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import { makeGroup } from '@/__tests__/__factories__'
 import GroupEditDialog from '@/components/group/GroupEditDialog.vue'
 import { type Group } from '@/models/group.model'
 
-const vuetify = createVuetify({ components, directives })
+import vuetify from '@/plugins/vuetify'
 
 type RenderProps = {
   group?: Group

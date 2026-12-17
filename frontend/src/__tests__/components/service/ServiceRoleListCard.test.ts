@@ -1,13 +1,11 @@
 import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeServiceRole } from '@/__tests__/__factories__'
 
 import ServiceRoleListCard from '@/components/service/ServiceRoleListCard.vue'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 const renderComponent = ({
   isDuplicateName = false,

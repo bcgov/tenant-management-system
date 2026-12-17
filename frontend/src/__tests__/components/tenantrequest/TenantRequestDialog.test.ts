@@ -1,14 +1,10 @@
 import userEvent from '@testing-library/user-event'
 import { fireEvent, render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 
 import TenantRequestDialog from '@/components/tenantrequest/TenantRequestDialog.vue'
+import vuetify from '@/plugins/vuetify'
 import { MINISTRIES } from '@/utils/constants'
-
-const vuetify = createVuetify({ components, directives })
 
 const defaultProps = {
   isDuplicateName: false,
@@ -17,9 +13,7 @@ const defaultProps = {
 
 const renderComponent = (props = defaultProps) => {
   return render(TenantRequestDialog, {
-    global: {
-      plugins: [vuetify],
-    },
+    global: { plugins: [vuetify] },
     props,
   })
 }

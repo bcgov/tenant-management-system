@@ -12,7 +12,7 @@ const { isTenantOwner, services } = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'add-service': [ServiceId]
+  'add-service': [serviceId: ServiceId]
 }>()
 
 // --- Computed Values ---------------------------------------------------------

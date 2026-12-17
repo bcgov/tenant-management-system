@@ -22,7 +22,7 @@ const { roles, user } = defineProps<{
 const dialogVisible = defineModel<boolean>()
 
 const emit = defineEmits<{
-  'roles-changed': [User, RoleId[], RoleId[]]
+  'roles-changed': [user: User, rolesToAdd: RoleId[], rolesToRemove: RoleId[]]
 }>()
 
 // --- Component State ---------------------------------------------------------

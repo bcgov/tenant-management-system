@@ -1,29 +1,20 @@
-import { mount } from '@vue/test-utils'
+import { render, screen } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import LandingPageBceidContainer from '@/components/route/LandingPageBceidContainer.vue'
+import vuetify from '@/plugins/vuetify'
 
 let currentAuthStore = createMockAuthStore()
-
 vi.mock('@/stores/useAuthStore', () => ({
   useAuthStore: () => currentAuthStore,
 }))
 
-const mountComponent = () =>
-  mount(LandingPageBceidContainer, {
-    global: {
-      stubs: {
-        'v-btn': {
-          template: '<button @click="$emit(\'click\')"><slot /></button>',
-          props: ['color'],
-        },
-        'v-container': { template: '<div><slot /></div>' },
-        'v-icon': { template: '<span><slot /></span>' },
-        'v-row': { template: '<div><slot /></div>' },
-      },
-    },
+const renderComponent = () =>
+  render(LandingPageBceidContainer, {
+    global: { plugins: [vuetify] },
   })
 
 describe('LandingPageBceidContainer.vue', () => {
@@ -32,17 +23,23 @@ describe('LandingPageBceidContainer.vue', () => {
     currentAuthStore = createMockAuthStore()
   })
 
-  it('renders the greeting icon', () => {
-    const wrapper = mountComponent()
+  it('renders the welcome message', () => {
+    renderComponent()
 
-    expect(wrapper.find('span').exists()).toBe(true)
+    expect(
+      screen.getByRole('heading', { name: 'Welcome to CSTAR' }),
+    ).toBeVisible()
+    expect(
+      screen.getByText(/Thank you for logging in with your BCeID/),
+    ).toBeVisible()
   })
 
   it('calls logout when the logout button is clicked', async () => {
-    const wrapper = mountComponent()
+    const user = userEvent.setup()
 
-    await wrapper.find('button').trigger('click')
+    renderComponent()
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
 
-    expect(currentAuthStore.logout).toHaveBeenCalled()
+    expect(currentAuthStore.logout).toHaveBeenCalledOnce()
   })
 })

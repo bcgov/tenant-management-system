@@ -1,13 +1,11 @@
+import { userEvent } from '@testing-library/user-event/dist/cjs/setup/index.js'
 import { render, screen } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
 
 import { makeService } from '@/__tests__/__factories__'
 
 import ServiceListCard from '@/components/service/ServiceListCard.vue'
-import { userEvent } from '@testing-library/user-event/dist/cjs/setup/index.js'
-
-const vuetify = createVuetify()
+import vuetify from '@/plugins/vuetify'
 
 export const stubButtonPrimary = {
   props: ['text'],

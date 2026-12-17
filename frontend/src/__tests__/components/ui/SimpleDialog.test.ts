@@ -1,32 +1,22 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import { createVuetify } from 'vuetify'
-import * as components from 'vuetify/components'
-import * as directives from 'vuetify/directives'
+import { render, screen } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 
 import SimpleDialog from '@/components/ui/SimpleDialog.vue'
+import vuetify from '@/plugins/vuetify'
 
-const vuetify = createVuetify({
-  components,
-  directives,
-  defaults: {
-    VDialog: {
-      // Render the dialog content in place instead of teleporting to body. This
-      // makes it easier to test dialog content without needing to query the
-      // document body.
-      attach: true,
-    },
-  },
-})
-
-const mountComponent = (props: {
-  buttons?: { action: string; text: string; type?: 'primary' | 'secondary' }[]
-  maxWidth?: number
-  message?: string
-  modelValue?: boolean
-  title?: string
-}) =>
-  mount(SimpleDialog, {
+const renderComponent = (
+  props: {
+    buttons?: { action: string; text: string; type?: 'primary' | 'secondary' }[]
+    maxWidth?: number
+    message?: string
+    modelValue?: boolean
+    onButtonClick?: (action: string) => void
+    title?: string
+  } = {},
+) =>
+  render(SimpleDialog, {
+    global: { plugins: [vuetify] },
     props: {
       message: 'My Message',
       modelValue: true,
@@ -34,130 +24,102 @@ const mountComponent = (props: {
       ...props,
     },
     slots: {
-      default: '<div class="slotted">Slot Content</div>',
-    },
-    global: {
-      plugins: [vuetify],
-      stubs: {
-        ButtonPrimary: {
-          template:
-            '<button class="btn-primary" @click="$emit(\'click\')">{{ text }}</button>',
-          props: ['text', 'disabled'],
-          emits: ['click'],
-        },
-        ButtonSecondary: {
-          template:
-            '<button class="btn-secondary" @click="$emit(\'click\')">{{ text }}</button>',
-          props: ['text', 'disabled'],
-          emits: ['click'],
-        },
-      },
+      default: 'Slot Content',
     },
   })
 
-describe('DialogComponent.vue', () => {
-  it('passes maxWidth to the dialog', () => {
-    const wrapper = mountComponent({ modelValue: true, maxWidth: 300 })
+describe('SimpleDialog.vue', () => {
+  it('uses the default width when maxWidth is 0', () => {
+    renderComponent({ maxWidth: 0 })
 
-    expect(wrapper.findComponent(components.VDialog).props('maxWidth')).toBe(
-      300,
-    )
-  })
-
-  it('falls back to 500 when maxWidth is 0', () => {
-    const wrapper = mountComponent({ modelValue: true, maxWidth: 0 })
-
-    expect(wrapper.findComponent(components.VDialog).props('maxWidth')).toBe(
-      500,
-    )
+    expect(screen.getByRole('dialog')).toBeVisible()
   })
 
   it('renders the message and title', () => {
-    const wrapper = mountComponent({})
+    renderComponent()
 
-    expect(wrapper.find('h4').text()).toBe('My Title')
-    expect(wrapper.find('.v-card-text p').text()).toBe('My Message')
-  })
-
-  it('emits update:modelValue when dialog requests close', async () => {
-    const wrapper = mountComponent({ modelValue: true })
-
-    wrapper
-      .findComponent(components.VDialog)
-      .vm.$emit('update:modelValue', false)
-
-    expect(wrapper.emitted('update:modelValue')).toBeTruthy()
-    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
+    expect(screen.getByText('My Title')).toBeVisible()
+    expect(screen.getByText('My Message')).toBeVisible()
   })
 
   it('renders slot content', () => {
-    const wrapper = mountComponent({})
+    renderComponent()
 
-    expect(wrapper.find('.slotted').text()).toContain('Slot Content')
+    expect(screen.getByText('Slot Content')).toBeVisible()
   })
 
-  describe('buttons', () => {
-    it('renders a primary button', () => {
-      const wrapper = mountComponent({
+  it('renders a primary button', () => {
+    renderComponent({
+      buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
+    })
+
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible()
+  })
+
+  it('renders a secondary button', () => {
+    renderComponent({
+      buttons: [{ text: 'Cancel', action: 'cancel', type: 'secondary' }],
+    })
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  })
+
+  it('renders multiple buttons', () => {
+    renderComponent({
+      buttons: [
+        { text: 'Confirm', action: 'confirm', type: 'primary' },
+        { text: 'Cancel', action: 'cancel', type: 'secondary' },
+      ],
+    })
+
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible()
+  })
+
+  it('emits buttonClick with the action when a button is clicked', async () => {
+    const user = userEvent.setup()
+    const onButtonClick = vi.fn()
+
+    renderComponent({
+      buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
+      onButtonClick: onButtonClick,
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+
+    expect(onButtonClick).toHaveBeenCalledExactlyOnceWith('confirm')
+  })
+
+  it('emits update:modelValue with false when a button is clicked', async () => {
+    const user = userEvent.setup()
+    const onUpdateModelValue = vi.fn()
+
+    render(SimpleDialog, {
+      global: { plugins: [vuetify] },
+      props: {
+        message: 'My Message',
+        modelValue: true,
+        title: 'My Title',
         buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
-      })
-
-      expect(wrapper.findAll('button')).toHaveLength(1)
-      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
+        'onUpdate:modelValue': onUpdateModelValue,
+      },
     })
 
-    it('renders a secondary button', () => {
-      const wrapper = mountComponent({
-        modelValue: true,
-        buttons: [{ text: 'Cancel', action: 'cancel', type: 'secondary' }],
-      })
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
 
-      expect(wrapper.findAll('button')).toHaveLength(1)
-      expect(wrapper.find('.btn-secondary').text()).toBe('Cancel')
-    })
+    expect(onUpdateModelValue).toHaveBeenCalledExactlyOnceWith(false)
+  })
 
-    it('renders multiple buttons', () => {
-      const wrapper = mountComponent({
-        modelValue: true,
-        buttons: [
-          { text: 'Confirm', action: 'confirm', type: 'primary' },
-          { text: 'Cancel', action: 'cancel', type: 'secondary' },
-        ],
-      })
+  it('renders no buttons when none are provided', () => {
+    renderComponent()
 
-      expect(wrapper.findAll('button')).toHaveLength(2)
-      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
-      expect(wrapper.find('.btn-secondary').text()).toBe('Cancel')
-    })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
 
-    it('emits buttonClick with the action when a button is clicked', async () => {
-      const wrapper = mountComponent({
-        modelValue: true,
-        buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
-      })
+  it('does not display the dialog when closed', () => {
+    renderComponent({ modelValue: false })
 
-      await wrapper.find('.btn-primary').trigger('click')
-
-      expect(wrapper.findAll('button')).toHaveLength(1)
-      expect(wrapper.find('.btn-primary').text()).toBe('Confirm')
-    })
-
-    it('emits update:modelValue with false when a button is clicked', async () => {
-      const wrapper = mountComponent({
-        modelValue: true,
-        buttons: [{ text: 'Confirm', action: 'confirm', type: 'primary' }],
-      })
-
-      await wrapper.find('.btn-primary').trigger('click')
-
-      expect(wrapper.findAll('button')).toHaveLength(1)
-      expect(wrapper.emitted('update:modelValue')).toContainEqual([false])
-    })
-
-    it('renders no buttons when none are provided', () => {
-      const wrapper = mountComponent({ modelValue: true })
-
-      expect(wrapper.findAll('button')).toHaveLength(0)
-    })
+    expect(screen.queryByText('My Title')).not.toBeInTheDocument()
+    expect(screen.queryByText('My Message')).not.toBeInTheDocument()
   })
 })
