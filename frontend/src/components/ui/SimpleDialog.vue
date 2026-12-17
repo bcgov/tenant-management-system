@@ -25,14 +25,14 @@ withDefaults(
 )
 
 const emit = defineEmits<{
-  (event: 'buttonClick', action: string): void
-  (event: 'update:modelValue', value: boolean): void
+  'button-click': [action: string]
+  'update:modelValue': [value: boolean]
 }>()
 
 // --- Component Methods -------------------------------------------------------
 
 const handleButtonClick = (action: string) => {
-  emit('buttonClick', action)
+  emit('button-click', action)
   emit('update:modelValue', false)
 }
 </script>

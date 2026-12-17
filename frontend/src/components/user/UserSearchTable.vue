@@ -16,7 +16,7 @@ defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'row-clicked': [User | null]
+  'row-clicked': [user: User | null]
 }>()
 
 // --- Component State ---------------------------------------------------------

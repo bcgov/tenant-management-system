@@ -763,6 +763,60 @@ describe('TenantUserContainer.vue', () => {
   })
 
   describe('changing tenant roles', () => {
+    it('removes roles without assigning new ones', async () => {
+      const user = userEvent.setup()
+      const serviceRole = makeRoleServiceUser()
+      const adminRole = makeRoleUserAdmin()
+
+      roleStore.roles = [serviceRole, adminRole]
+
+      const tenantUser = makeUserIdir({
+        id: toUserId('userId1'),
+        roles: [serviceRole, adminRole],
+        ssoUser: makeSsoUser({
+          firstName: 'Jane',
+          lastName: 'Doe',
+        }),
+      })
+
+      tenantStore.tenants = [
+        makeTenant({
+          id: toTenantId('tenantIdDefault'),
+          users: [tenantUser],
+        }),
+      ]
+
+      renderComponent()
+      await screen.findByRole('heading', { name: 'Tenant users' })
+      await user.click(
+        screen.getByRole('button', { name: 'Open menu for Jane Doe' }),
+      )
+      await user.click(screen.getByLabelText('Edit tenant roles for Jane Doe'))
+      const dialog = await screen.findByRole('dialog')
+      await user.click(
+        within(dialog).getByRole('checkbox', {
+          name: `${ROLES.USER_ADMIN.title} role`,
+        }),
+      )
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Save roles' }),
+      )
+      await waitFor(() => {
+        expect(
+          tenantStore.removeTenantUserRole,
+        ).toHaveBeenCalledExactlyOnceWith(
+          toTenantId('tenantIdDefault'),
+          toUserId('userId1'),
+          adminRole.id,
+        )
+      })
+
+      expect(tenantStore.assignTenantUserRoles).not.toHaveBeenCalled()
+      expect(notificationMock.success).toHaveBeenCalledWith(
+        'Tenant roles updated',
+      )
+    })
+
     it('assigns and removes roles when saved', async () => {
       const user = userEvent.setup()
       const serviceRole = makeRoleServiceUser()

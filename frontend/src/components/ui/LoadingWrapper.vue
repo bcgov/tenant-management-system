@@ -3,17 +3,15 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 
 // --- Component Interface -----------------------------------------------------
 
-const props = withDefaults(
-  defineProps<{
-    delayMilliseconds?: number
-    loading: boolean
-    loadingMessage?: string
-  }>(),
-  {
-    delayMilliseconds: 300,
-    loadingMessage: undefined,
-  },
-)
+const {
+  delayMilliseconds = 300,
+  loading,
+  loadingMessage = 'Loading...',
+} = defineProps<{
+  delayMilliseconds?: number
+  loading: boolean
+  loadingMessage?: string
+}>()
 
 // --- Component State ---------------------------------------------------------
 
@@ -23,12 +21,12 @@ let timeout: ReturnType<typeof globalThis.setTimeout> | null = null
 // --- Watchers and Effects ----------------------------------------------------
 
 watch(
-  () => props.loading,
+  () => loading,
   (isLoading) => {
     if (isLoading) {
       timeout = globalThis.setTimeout(() => {
         showSpinner.value = true
-      }, props.delayMilliseconds)
+      }, delayMilliseconds)
     } else {
       showSpinner.value = false
       if (timeout) {

@@ -26,8 +26,8 @@ const emit = defineEmits<{
   add: [User]
   cancel: []
   'clear-search': []
-  delete: [GroupUserId]
-  search: [IdirSearchType, string]
+  delete: [groupUserId: GroupUserId]
+  search: [idirSearchType: IdirSearchType, searchText: string]
 }>()
 
 // --- Component State ---------------------------------------------------------

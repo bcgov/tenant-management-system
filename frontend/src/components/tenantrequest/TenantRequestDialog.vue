@@ -16,7 +16,7 @@ const { isDuplicateName } = defineProps<{
 const emit = defineEmits<{
   cancel: []
   clearDuplicateError: []
-  submit: [tenantRequestDetails: TenantRequestDetailFields]
+  submit: [tenantRequestDetailFields: TenantRequestDetailFields]
 }>()
 
 const dialogVisible = defineModel<boolean>()
@@ -29,7 +29,6 @@ const formData = ref<TenantRequestDetailFields>({
   ministryName: '',
   name: '',
 })
-const isFormValid = ref(false)
 
 // --- Watchers and Effects ----------------------------------------------------
 
@@ -55,7 +54,6 @@ watch(
         ministryName: '',
         name: '',
       }
-      isFormValid.value = false
     }
   },
 )
@@ -77,9 +75,9 @@ const dialogClose = () => {
 }
 
 const handleSubmit = async () => {
-  await form.value?.validate()
+  const result = await form.value?.validate()
 
-  if (isFormValid.value) {
+  if (result?.valid) {
     formData.value.name = formData.value.name.trim()
     formData.value.ministryName = formData.value.ministryName.trim()
     formData.value.description = formData.value.description.trim()
@@ -118,7 +116,7 @@ const rules = {
       </v-card-title>
 
       <v-card-text class="px-6 py-3">
-        <v-form ref="form" v-model="isFormValid">
+        <v-form ref="form">
           <v-text-field
             v-model="formData.name"
             :rules="[rules.required, rules.maxLength(150), rules.notDuplicated]"

@@ -13,8 +13,11 @@ const { serviceRoles } = defineProps<{
 
 const emit = defineEmits<{
   'add-service-role': []
-  'remove-service-role': [number]
-  'update-service-role': [number, ServiceRoleDetailFields]
+  'remove-service-role': [index: number]
+  'update-service-role': [
+    index: number,
+    serviceRoleDetailFields: ServiceRoleDetailFields,
+  ]
 }>()
 
 // --- Component State ---------------------------------------------------------

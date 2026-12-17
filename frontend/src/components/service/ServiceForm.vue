@@ -9,13 +9,13 @@ import { type ServiceRoleDetailFields } from '@/models/servicerole.model'
 
 // --- Component Interface -----------------------------------------------------
 
-const props = defineProps<{
+const { isDuplicateName } = defineProps<{
   isDuplicateName: boolean
 }>()
 
 const emit = defineEmits<{
   clearDuplicateError: []
-  submit: [serviceDetails: ServiceDetailFields]
+  submit: [serviceDetailFields: ServiceDetailFields]
 }>()
 
 // --- Component State ---------------------------------------------------------
@@ -29,7 +29,6 @@ const formData = ref<ServiceDetailFields>({
   name: '',
   roles: [],
 })
-const isFormValid = ref(false)
 
 const missingRolesError = ref<InstanceType<typeof VInput>>()
 
@@ -40,7 +39,7 @@ const serviceRoleList = ref<InstanceType<typeof ServiceRoleList>>()
 // When parent sets the duplicated name flag, force re-validation so that the
 // message is displayed.
 watch(
-  () => props.isDuplicateName,
+  () => isDuplicateName,
   async () => {
     await nextTick()
     await form.value?.validate()
@@ -59,7 +58,7 @@ watch(
 const rules = {
   maxLength: (max: number) => (value: string) =>
     !value || value.length <= max || `Must be ${max} characters or less`,
-  notDuplicated: () => !props.isDuplicateName || 'Name must be unique',
+  notDuplicated: () => !isDuplicateName || 'Name must be unique',
   required: (value: string) => {
     if (!value) {
       return 'Required'
@@ -133,7 +132,7 @@ const handleUpdateServiceRole = (
 <template>
   <h1>Connected services</h1>
 
-  <v-form ref="form" v-model="isFormValid" class="pa-0">
+  <v-form ref="form" class="pa-0">
     <h2>1. Add a connected service</h2>
 
     <v-row>
