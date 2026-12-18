@@ -516,22 +516,6 @@ export const checkJwt = (options: CheckJwtOptions = {}) => {
   }
 }
 
-export const extractOidcSub = (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  if (req.decodedJwt) {
-    logger.debug('Authenticated request', {
-      provider: req.decodedJwt.idp || req.decodedJwt.identity_provider,
-    })
-    next()
-  } else {
-    logger.error('No decodedJwt found in request')
-    sendUnauthorized(res, 'Error occurred during authentication')
-  }
-}
-
 export const jwtErrorHandler = (
   err: unknown,
   req: Request,
