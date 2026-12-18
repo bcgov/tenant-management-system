@@ -1,6 +1,6 @@
 import request from 'supertest'
 import express from 'express'
-import { checkJwt, extractOidcSub, jwtErrorHandler } from '../common/auth.mw'
+import { checkJwt, jwtErrorHandler } from '../common/auth.mw'
 import logger from '../common/logger'
 import * as metrics from '../common/metrics'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
@@ -878,36 +878,6 @@ describe('how the token check is set up', () => {
       expect.objectContaining({ reason: 'jwks_error' }),
     )
     expect(callback).toHaveBeenCalledWith(expect.any(UnauthorizedError))
-  })
-})
-
-describe('checking the token was read', () => {
-  function createExtractApp() {
-    const app = express()
-    app.get('/me', checkJwt(), extractOidcSub, (_req, res) => {
-      res.status(200).send({ ok: true })
-    })
-    return app
-  }
-
-  it('lets the request continue when we have a token', async () => {
-    const response = await request(createExtractApp()).get('/me')
-
-    expect(response.status).toBe(200)
-  })
-
-  it('stops the request when there is no token', async () => {
-    mockJwtBehaviour = (_req, _res, next) => next()
-
-    const response = await request(createExtractApp()).get('/me')
-
-    expect(response.status).toBe(401)
-    expect(response.body).toEqual({
-      name: 'Unauthorized',
-      message: 'Error occurred during authentication',
-      httpResponseCode: 401,
-      errorMessage: 'Unauthorized',
-    })
   })
 })
 

@@ -687,59 +687,6 @@ describe('TenantRepository', () => {
     })
   })
 
-  describe('getUserTenantAccessWithRoles', () => {
-    it('returns no access when the tenant user is not found', async () => {
-      manager.createQueryBuilder.mockReturnValueOnce(
-        createQueryBuilder({ getOne: null }),
-      )
-
-      const result = await repo.getUserTenantAccessWithRoles(
-        'tenant-1',
-        'sso-1',
-        undefined,
-        asManager(manager),
-      )
-
-      expect(result.hasAccess).toBe(false)
-    })
-
-    it('grants access when the user has one of the required roles', async () => {
-      manager.createQueryBuilder.mockReturnValueOnce(
-        createQueryBuilder({
-          getOne: {
-            roles: [{ role: { name: 'TENANT_OWNER' } }],
-          },
-        }),
-      )
-
-      const result = await repo.getUserTenantAccessWithRoles(
-        'tenant-1',
-        'sso-1',
-        ['TENANT_OWNER'],
-        asManager(manager),
-      )
-
-      expect(result.hasAccess).toBe(true)
-    })
-
-    it('denies access when the user lacks the required roles', async () => {
-      manager.createQueryBuilder.mockReturnValueOnce(
-        createQueryBuilder({
-          getOne: { roles: [{ role: { name: 'SERVICE_USER' } }] },
-        }),
-      )
-
-      const result = await repo.getUserTenantAccessWithRoles(
-        'tenant-1',
-        'sso-1',
-        ['TENANT_OWNER'],
-        asManager(manager),
-      )
-
-      expect(result.hasAccess).toBe(false)
-    })
-  })
-
   describe('getTenant', () => {
     it('throws NotFoundError when the tenant does not exist', async () => {
       manager.createQueryBuilder.mockReturnValueOnce(
@@ -1177,34 +1124,6 @@ describe('TenantRepository', () => {
     })
   })
 
-  describe('assignDefaultRoleToUser', () => {
-    it('assigns the SERVICE_USER role', async () => {
-      manager.find.mockResolvedValueOnce([{ id: 'service-user-role' }])
-      manager.findOne.mockResolvedValueOnce({
-        id: 'tu-1',
-        ssoUser: { idpType: 'idir' },
-      })
-      manager.createQueryBuilder
-        .mockReturnValueOnce(createQueryBuilder({ getOne: null }))
-        .mockReturnValueOnce(createQueryBuilder({ getMany: [] }))
-        .mockReturnValueOnce(
-          createQueryBuilder({ getMany: [{ id: 'service-user-role' }] }),
-        )
-
-      await repo.assignDefaultRoleToUser('tu-1', 'tenant-1', asManager(manager))
-
-      expect(manager.save).toHaveBeenCalled()
-    })
-
-    it('throws NotFoundError when the SERVICE_USER role does not exist', async () => {
-      manager.find.mockResolvedValueOnce([])
-
-      await expect(
-        repo.assignDefaultRoleToUser('tu-1', 'tenant-1', asManager(manager)),
-      ).rejects.toThrow(NotFoundError)
-    })
-  })
-
   describe('ensureTenantUserExists', () => {
     const user = {
       ssoUserId: 'sso-1',
@@ -1376,23 +1295,6 @@ describe('TenantRepository', () => {
       await expect(
         repo.removeTenantUser(input, asManager(manager)),
       ).rejects.toThrow(ConflictError)
-    })
-  })
-
-  describe('getTenantsUsersAndRoles', () => {
-    it('returns the tenant with matching user and role', async () => {
-      manager.createQueryBuilder.mockReturnValueOnce(
-        createQueryBuilder({ getOne: { id: 'tenant-1' } }),
-      )
-
-      const result = await repo.getTenantsUsersAndRoles(
-        'tenant-1',
-        'tu-1',
-        'role-1',
-        asManager(manager),
-      )
-
-      expect(result).toEqual({ id: 'tenant-1' })
     })
   })
 })

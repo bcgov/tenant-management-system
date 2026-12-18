@@ -595,51 +595,6 @@ export class TenantRepository {
     return await query.getExists()
   }
 
-  public async getUserTenantAccessWithRoles(
-    tenantId: string,
-    ssoUserId: string,
-    requiredRoles?: string[],
-    manager?: EntityManager,
-  ) {
-    const em = manager ?? getManager()
-    const query = em
-      .createQueryBuilder(TenantUser, 'tu')
-      .leftJoinAndSelect('tu.ssoUser', 'su')
-      .leftJoinAndSelect('tu.roles', 'tur')
-      .leftJoinAndSelect('tur.role', 'role')
-      .where('tu.tenant_id = :tenantId', { tenantId })
-      .andWhere('su.ssoUserId = :ssoUserId', { ssoUserId })
-      .andWhere('tu.isDeleted = :isDeleted', { isDeleted: false })
-      .andWhere('tur.isDeleted = :isDeleted', { isDeleted: false })
-
-    const tenantUser = await query.getOne()
-
-    if (!tenantUser) {
-      return {
-        hasAccess: false,
-        user: null,
-        roles: [],
-        tenantId,
-        ssoUserId,
-      }
-    }
-
-    const userRoles: string[] =
-      tenantUser.roles?.map((tur) => tur.role.name) || []
-    const hasRequiredRoles: boolean =
-      !requiredRoles ||
-      requiredRoles.length === 0 ||
-      requiredRoles.some((role) => userRoles.includes(role))
-
-    return {
-      hasAccess: hasRequiredRoles,
-      user: tenantUser,
-      roles: userRoles,
-      tenantId,
-      ssoUserId,
-    }
-  }
-
   private async getCreatorUser(
     ssoUserId: string,
     manager?: EntityManager,
@@ -842,25 +797,6 @@ export class TenantRepository {
     }
 
     return result
-  }
-
-  public async getTenantsUsersAndRoles(
-    tenantId: string,
-    tenantUserId: string,
-    roleId: string,
-    manager: EntityManager,
-  ) {
-    return manager
-      .createQueryBuilder(Tenant, 'tenant')
-      .leftJoinAndSelect('tenant.users', 'tenantUser')
-      .leftJoinAndSelect('tenantUser.ssoUser', 'ssoUser')
-      .leftJoinAndSelect('tenantUser.roles', 'turoles')
-      .leftJoinAndSelect('turoles.role', 'role')
-      .where('tenant.id = :tenantId', { tenantId })
-      .andWhere('tenantUser.id = :tenantUserId', { tenantUserId })
-      .andWhere('tenantUser.isDeleted = :isDeleted', { isDeleted: false })
-      .andWhere('turoles.isDeleted = :isDeleted', { isDeleted: false })
-      .getOne()
   }
 
   public async checkIfTenantExists(tenantId: string, manager?: EntityManager) {
@@ -1120,28 +1056,6 @@ export class TenantRepository {
       .getOne()
 
     return tenantUser
-  }
-
-  public async assignDefaultRoleToUser(
-    tenantUserId: string,
-    tenantId: string,
-    manager: EntityManager,
-  ) {
-    const serviceUserRole: Role[] = await this.findRoles(
-      [TMSConstants.SERVICE_USER],
-      null,
-      manager,
-    )
-    if (serviceUserRole.length === 0) {
-      throw new NotFoundError('SERVICE_USER role not found')
-    }
-
-    await this.assignUserRoles(
-      tenantId,
-      tenantUserId,
-      [serviceUserRole[0].id],
-      manager,
-    )
   }
 
   public async ensureTenantUserExists(
