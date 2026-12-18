@@ -496,7 +496,7 @@ export const checkJwt = (options: CheckJwtOptions = {}) => {
   const middleware = createJwtMiddleware()
 
   return (req: Request, res: Response, next: NextFunction) => {
-    middleware(req, res, (err) => {
+    void middleware(req, res, (err) => {
       if (err) {
         logJwtValidationError(
           req,

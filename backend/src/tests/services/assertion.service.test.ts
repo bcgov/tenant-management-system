@@ -394,8 +394,8 @@ describe('AssertionService', () => {
   })
 
   describe('getJwks', () => {
-    it('publishes one signing key', async () => {
-      const result = await service.getJwks()
+    it('publishes one signing key', () => {
+      const result = service.getJwks()
 
       expect(result.keys).toHaveLength(1)
       expect(result.keys[0]).toMatchObject({
@@ -406,8 +406,8 @@ describe('AssertionService', () => {
       })
     })
 
-    it('publishes a key that can check an assertion we signed', async () => {
-      const result = await service.getJwks()
+    it('publishes a key that can check an assertion we signed', () => {
+      const result = service.getJwks()
       const published = result.keys[0] as { n?: string; d?: string }
 
       expect(published.n).toBeDefined()

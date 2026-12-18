@@ -50,9 +50,8 @@ export default {
         .min(1)
         .max(3)
         .when('user.idpType', {
-          is: 'idir',
-          then: Joi.required(),
-          otherwise: Joi.optional(),
+          is: Joi.invalid('idir').optional(),
+          otherwise: Joi.required(),
         }),
       groups: Joi.array().items(Joi.string().guid()).optional(),
     }).options({ abortEarly: false, convert: false }),
@@ -222,13 +221,11 @@ export default {
     body: Joi.object({
       status: Joi.string().valid('APPROVED', 'REJECTED').required(),
       rejectionReason: Joi.string().when('status', {
-        is: 'REJECTED',
-        then: Joi.string().required(),
-        otherwise: Joi.string().optional(),
+        is: Joi.invalid('REJECTED').optional(),
+        otherwise: Joi.required(),
       }),
       tenantName: Joi.string().min(1).max(255).when('status', {
         is: 'APPROVED',
-        then: Joi.string().optional(),
         otherwise: Joi.forbidden(),
       }),
     }),

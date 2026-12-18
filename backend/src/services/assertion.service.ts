@@ -163,7 +163,7 @@ export class AssertionService {
     return { data: result }
   }
 
-  public async getJwks() {
+  public getJwks() {
     const publicKey = createPublicKey(config.assertion.publicKey)
     const jwk = publicKey.export({ format: 'jwk' })
 

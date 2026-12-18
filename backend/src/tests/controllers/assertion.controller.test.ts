@@ -87,13 +87,6 @@ describe('AssertionController', () => {
       successStatus: 200,
       result: { data: { valid: true, tenantId: 'tenant-1' } },
     },
-    {
-      method: 'getJwks',
-      context: 'Error occurred getting the JWKS',
-      req: {},
-      successStatus: 200,
-      result: { keys: [{ kid: 'cstar-test-key' }] },
-    },
   ]
 
   describe.each(METHODS)(
@@ -128,4 +121,39 @@ describe('AssertionController', () => {
       )
     },
   )
+
+  describe('getJwks', () => {
+    it('responds 200 with the service result on success', () => {
+      const result = {
+        keys: [{ kid: 'cstar-test-key', alg: 'RS256', use: 'sig' }],
+      }
+      mockService.getJwks.mockReturnValue(result)
+
+      controller.getJwks({} as Request, res)
+
+      expect(res.status).toHaveBeenCalledWith(200)
+      expect(res.send).toHaveBeenCalledWith(result)
+    })
+
+    it.each(ERROR_CASES)(
+      'maps $error.name to $httpResponseCode',
+      ({ error, httpResponseCode, errorMessage }) => {
+        mockService.getJwks.mockImplementation(() => {
+          throw error
+        })
+
+        controller.getJwks({} as Request, res)
+
+        expect(res.status).toHaveBeenCalledWith(httpResponseCode)
+        expect(res.json).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: 'Error occurred getting the JWKS',
+            message: error.message,
+            httpResponseCode,
+            errorMessage,
+          }),
+        )
+      },
+    )
+  })
 })
