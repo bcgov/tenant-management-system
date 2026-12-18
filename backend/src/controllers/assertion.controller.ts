@@ -21,9 +21,9 @@ export class AssertionController {
     }
   }
 
-  public async getJwks(req: Request, res: Response) {
+  public getJwks(req: Request, res: Response) {
     try {
-      const response = await assertionService.getJwks()
+      const response = assertionService.getJwks()
       res.status(200).send(response)
     } catch (error: unknown) {
       handleControllerError(res, error, 'Error occurred getting the JWKS')

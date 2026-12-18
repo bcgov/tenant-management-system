@@ -106,7 +106,7 @@ function validateConfig(raw: unknown): AppConfig {
 }
 
 function toPemKey(key?: string): string | undefined {
-  return key?.replace(/\\n/g, '\n')
+  return key?.replaceAll(String.raw`\n`, '\n')
 }
 
 export const config = {} as AppConfig
