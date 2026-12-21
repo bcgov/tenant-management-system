@@ -1,4 +1,4 @@
-FROM node:26.15.0-trixie AS build
+FROM node:26.15.1-trixie AS build
 
 WORKDIR /app/tms-api
 
@@ -16,7 +16,7 @@ RUN npm run build && \
 
 # -----------------------------------------------------------------------------
 
-FROM node:26.15.0-alpine3.25
+FROM node:26.15.1-alpine3.25
 WORKDIR /app/tms-api
 
 COPY package*.json ./
