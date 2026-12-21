@@ -1,6 +1,11 @@
 
 import { expect, type Page } from '@playwright/test'
-import { authenticator } from '@otplib/preset-default'
+import { TOTP } from 'otpauth'
+
+export function generateMfaToken(secret: string, timestamp = Date.now()) {
+  return new TOTP({ secret, algorithm: 'SHA1', digits: 6, period: 30 })
+    .generate({ timestamp })
+}
 
 export function formsettings() {
   if (
@@ -28,7 +33,7 @@ export async function login(page: Page) {
   await page.fill('input[name="passwd"]', password)
   await page.click('input[type="submit"]')
 
-  const token = authenticator.generate(mfaCode)
+  const token = generateMfaToken(mfaCode)
 
   await page.fill('input[name="otc"]', token)
   await page.click('input[type="submit"]')

@@ -1,6 +1,6 @@
 import { expect, test as setup } from '@playwright/test'
 
-import { login, loginE2E } from '../support/login'
+import { generateMfaToken, login, loginE2E } from '../support/login'
 
 const authFile = 'support/user.json'
 const keycloakUrl = new URL(
@@ -9,6 +9,11 @@ const keycloakUrl = new URL(
 const authMode =
   process.env.E2E_AUTH_MODE ??
   (process.env.E2E_KEYCLOAK_USERNAME ? 'keycloak' : 'idir')
+
+setup('generates a Microsoft MFA token for a 10-byte secret', () => {
+  // Base32 of "1234567890", matching the length of the existing enrollment.
+  expect(generateMfaToken('GEZDGNBVGY3TQOJQ', 59_000)).toBe('263420')
+})
 
 setup('authenticate', async ({ page }) => {
   setup.setTimeout(120_000)
