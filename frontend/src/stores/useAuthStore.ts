@@ -3,7 +3,7 @@ import Keycloak, {
   type KeycloakTokenParsed,
 } from 'keycloak-js'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
 import { Role, toRoleId } from '@/models/role.model'
 import { SsoUser } from '@/models/ssouser.model'
@@ -42,7 +42,7 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * The Keycloak instance used for authentication.
    */
-  const keycloak = ref<Keycloak | null>(null)
+  const keycloak = shallowRef<Keycloak | null>(null)
 
   /**
    * The current login state of the user, and therefore also the access token.
