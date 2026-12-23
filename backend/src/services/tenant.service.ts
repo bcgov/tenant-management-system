@@ -166,10 +166,14 @@ export class TenantService {
             .filter((id) => id.length > 0)
         : undefined
 
+    const tenantId = req.params.tenantId as string
     const input: GetTenantUsersInputDto = {
-      tenantId: req.params.tenantId as string,
+      tenantId,
       groupIds,
       sharedServiceRoleIds,
+      clientIdentifier: sharedServiceRoleIds?.length
+        ? await this.getClientIdentifierToFilterBy(tenantId, req)
+        : undefined,
     }
     const users = await tenantRepository.getUsersForTenant(input)
     return {
@@ -352,6 +356,24 @@ export class TenantService {
         roles,
       },
     }
+  }
+
+  private async getClientIdentifierToFilterBy(tenantId: string, req: Request) {
+    const clientIdentifier = req.decodedJwt?.aud
+    if (clientIdentifier === config.oidc.tmsAudience) {
+      return undefined
+    }
+    const ssoUserId =
+      req.decodedJwt?.idir_user_guid || req.decodedJwt?.bceid_user_guid
+    if (!ssoUserId) {
+      return clientIdentifier
+    }
+    const isTenantAdmin = await tenantRepository.checkUserTenantAccess(
+      tenantId,
+      ssoUserId,
+      [TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN],
+    )
+    return isTenantAdmin ? undefined : clientIdentifier
   }
 
   private async notifyUserRemovedFromTenant(

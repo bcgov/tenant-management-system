@@ -7,6 +7,8 @@ import { connection } from '../../common/db.connection'
 import logger from '../../common/logger'
 import { notificationService } from '../../services/notification.service'
 import { ForbiddenError } from '../../errors/ForbiddenError'
+import { TMSConstants } from '../../common/tms.constants'
+import { config } from '../../services/config.service'
 
 jest.mock('../../repositories/tenant.repository')
 jest.mock('../../repositories/group.repository')
@@ -208,6 +210,62 @@ describe('TenantService', () => {
           sharedServiceRoleIds: ['r1'],
         }),
       )
+    })
+
+    const callWithRoleFilter = async (aud: string) => {
+      mockRepository.getUsersForTenant.mockResolvedValue([] as never)
+
+      await service.getUsersForTenant(
+        asRequest({
+          params: { tenantId: 'tenant-1' },
+          query: { sharedServiceRoleIds: 'r1' },
+          decodedJwt: { aud, idir_user_guid: 'sso-1' },
+        } as never),
+      )
+
+      return mockRepository.getUsersForTenant.mock.calls[0][0]
+    }
+
+    it('only matches roles of the calling service', async () => {
+      mockRepository.checkUserTenantAccess.mockResolvedValue(false)
+
+      const input = await callWithRoleFilter('chefs-client')
+
+      expect(input.clientIdentifier).toBe('chefs-client')
+    })
+
+    it('matches roles of every service for a tenant owner or user admin', async () => {
+      mockRepository.checkUserTenantAccess.mockResolvedValue(true)
+
+      const input = await callWithRoleFilter('chefs-client')
+
+      expect(mockRepository.checkUserTenantAccess).toHaveBeenCalledWith(
+        'tenant-1',
+        'sso-1',
+        [TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN],
+      )
+      expect(input.clientIdentifier).toBeUndefined()
+    })
+
+    it('matches roles of every service for the CSTAR web app', async () => {
+      const input = await callWithRoleFilter(config.oidc.tmsAudience)
+
+      expect(mockRepository.checkUserTenantAccess).not.toHaveBeenCalled()
+      expect(input.clientIdentifier).toBeUndefined()
+    })
+
+    it('skips the role check when there is no role filter', async () => {
+      mockRepository.getUsersForTenant.mockResolvedValue([] as never)
+
+      await service.getUsersForTenant(
+        asRequest({
+          params: { tenantId: 'tenant-1' },
+          query: {},
+          decodedJwt: { aud: 'chefs-client', idir_user_guid: 'sso-1' },
+        } as never),
+      )
+
+      expect(mockRepository.checkUserTenantAccess).not.toHaveBeenCalled()
     })
   })
 

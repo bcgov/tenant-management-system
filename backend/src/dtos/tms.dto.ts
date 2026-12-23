@@ -222,6 +222,7 @@ export interface GetTenantUsersInputDto {
   tenantId: string
   groupIds?: string[]
   sharedServiceRoleIds?: string[]
+  clientIdentifier?: string
 }
 
 export interface AssignUserRolesInputDto {
