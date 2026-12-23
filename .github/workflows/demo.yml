@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Point DEMO URL to Existing Service
-        uses: bcgov/actions-openshift/oc-runner@4f90febac02688f457ab02f1b596aa069a118280 # v0.13.0
+        uses: bcgov/actions-openshift/oc-runner@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
         with:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_token: ${{ secrets.oc_token }}
