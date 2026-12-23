@@ -323,6 +323,7 @@ paths:
             pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(,[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})*$'
           description: |
             Comma-separated list of shared service role UUIDs to filter by. Returns only users whose groups have at least one of the specified shared service roles.
+            For a shared service token, only roles of the calling service match, unless the user is a tenant owner or user admin.
             Example: `8f01087b-edfe-4957-97c4-f0aece2bc514`
           example: '8f01087b-edfe-4957-97c4-f0aece2bc514'
       responses:

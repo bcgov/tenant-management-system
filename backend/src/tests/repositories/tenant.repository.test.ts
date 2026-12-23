@@ -947,6 +947,26 @@ describe('TenantRepository', () => {
 
       expect(qb.distinct).toHaveBeenCalledWith(true)
     })
+
+    it('limits the role filter to the calling service', async () => {
+      const qb = createQueryBuilder({ getMany: [] })
+      qb.innerJoinAndSelect = jest.fn().mockReturnValue(qb)
+      manager.createQueryBuilder.mockReturnValueOnce(qb)
+
+      await repo.getUsersForTenant(
+        {
+          tenantId: 'tenant-1',
+          sharedServiceRoleIds: ['ssr-1'],
+          clientIdentifier: 'chefs-client',
+        },
+        asManager(manager),
+      )
+
+      expect(qb.andWhere).toHaveBeenCalledWith(
+        'ss.clientIdentifier = :clientIdentifier',
+        { clientIdentifier: 'chefs-client' },
+      )
+    })
   })
 
   describe('getTenantIfUserDoesNotExistForTenant', () => {
