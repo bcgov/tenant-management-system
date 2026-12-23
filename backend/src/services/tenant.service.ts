@@ -317,8 +317,7 @@ export class TenantService {
     }
 
     let updatedTenant:
-      | Awaited<ReturnType<typeof tenantRepository.updateTenant>>
-      | undefined
+      Awaited<ReturnType<typeof tenantRepository.updateTenant>> | undefined
     await connection.manager.transaction(async (transactionEntityManager) => {
       try {
         updatedTenant = await tenantRepository.updateTenant(

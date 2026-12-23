@@ -354,17 +354,15 @@ export class GroupRepository {
       .andWhere('groupUser.isDeleted = :isDeleted', { isDeleted: false })
       .getMany()
 
-    return groupUsers.map(
-      (groupUser): TenantUserGroupResult => ({
-        id: groupUser.group.id,
-        name: groupUser.group.name,
-        description: groupUser.group.description,
-        createdDateTime: groupUser.group.createdDateTime,
-        updatedDateTime: groupUser.group.updatedDateTime,
-        createdBy: groupUser.group.createdBy,
-        updatedBy: groupUser.group.updatedBy,
-      }),
-    )
+    return groupUsers.map((groupUser): TenantUserGroupResult => ({
+      id: groupUser.group.id,
+      name: groupUser.group.name,
+      description: groupUser.group.description,
+      createdDateTime: groupUser.group.createdDateTime,
+      updatedDateTime: groupUser.group.updatedDateTime,
+      createdBy: groupUser.group.createdBy,
+      updatedBy: groupUser.group.updatedBy,
+    }))
   }
 
   public async getTenantUserSharedServiceRoles(
@@ -386,14 +384,12 @@ export class GroupRepository {
       this.getTenantUserGroups(input.tenantUserId, em),
       this.findTenantUserGroupSharedServiceRoles(input, em),
     ])
-    return groups.map(
-      (group): TenantUserGroupWithSharedServicesResult => ({
-        ...group,
-        sharedServices: toSharedServiceResults(
-          groupSharedServiceRoles.filter((gssr) => gssr.group.id === group.id),
-        ),
-      }),
-    )
+    return groups.map((group): TenantUserGroupWithSharedServicesResult => ({
+      ...group,
+      sharedServices: toSharedServiceResults(
+        groupSharedServiceRoles.filter((gssr) => gssr.group.id === group.id),
+      ),
+    }))
   }
 
   private async findTenantUserGroupSharedServiceRoles(
