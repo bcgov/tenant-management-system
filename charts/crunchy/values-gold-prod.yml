@@ -107,6 +107,7 @@ crunchy: # enable it for TEST and PROD, for PR based pipelines simply use single
         cpu: 5m
         memory: 64Mi
       limits:
+        cpu: 20m
         memory: 128Mi
     jobs:
       requests:
