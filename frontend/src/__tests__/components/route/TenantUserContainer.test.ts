@@ -94,7 +94,7 @@ describe('TenantUserContainer.vue', () => {
     tenantStore.removeTenantUserRole = vi.fn().mockResolvedValue(undefined)
     tenantStore.assignTenantUserRoles = vi.fn().mockResolvedValue(undefined)
 
-    groupStore.addGroupUser = vi.fn().mockResolvedValue(undefined)
+    groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
 
     userSearchStore.searchUsers = vi.fn().mockResolvedValue([])
 
@@ -490,14 +490,14 @@ describe('TenantUserContainer.vue', () => {
       await user.click(screen.getByRole('button', { name: 'Add user' }))
 
       await waitFor(() => {
-        expect(groupStore.addGroupUser).toHaveBeenCalledTimes(2)
+        expect(groupStore.addGroupMember).toHaveBeenCalledTimes(2)
       })
-      expect(groupStore.addGroupUser).toHaveBeenCalledWith(
+      expect(groupStore.addGroupMember).toHaveBeenCalledWith(
         toTenantId('tenantIdDefault'),
         toGroupId('groupId1'),
         expect.objectContaining({ id: toUserId('userId1') }),
       )
-      expect(groupStore.addGroupUser).toHaveBeenCalledWith(
+      expect(groupStore.addGroupMember).toHaveBeenCalledWith(
         toTenantId('tenantIdDefault'),
         toGroupId('groupId2'),
         expect.objectContaining({ id: toUserId('userId1') }),
@@ -552,7 +552,7 @@ describe('TenantUserContainer.vue', () => {
           expect.stringContaining('already a user in this tenant'),
         )
       })
-      expect(groupStore.addGroupUser).not.toHaveBeenCalled()
+      expect(groupStore.addGroupMember).not.toHaveBeenCalled()
     })
 
     it('shows an error when adding a user fails', async () => {
@@ -599,7 +599,7 @@ describe('TenantUserContainer.vue', () => {
           'Failed to add user',
         )
       })
-      expect(groupStore.addGroupUser).not.toHaveBeenCalled()
+      expect(groupStore.addGroupMember).not.toHaveBeenCalled()
     })
 
     it('shows an error when adding the user to groups fails', async () => {
@@ -619,7 +619,7 @@ describe('TenantUserContainer.vue', () => {
         }),
       ]
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
-      groupStore.addGroupUser = vi.fn().mockRejectedValue(new Error('fail'))
+      groupStore.addGroupMember = vi.fn().mockRejectedValue(new Error('fail'))
       tenantStore.tenants = [
         makeTenant({
           id: toTenantId('tenantIdDefault'),

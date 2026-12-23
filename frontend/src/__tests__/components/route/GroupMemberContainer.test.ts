@@ -6,7 +6,7 @@ import { ref } from 'vue'
 
 import {
   makeGroup,
-  makeGroupUser,
+  makeGroupMember,
   makeRoleTenantOwner,
   makeSsoUser,
   makeTenant,
@@ -19,7 +19,7 @@ import GroupMemberContainer from '@/components/route/GroupMemberContainer.vue'
 import { useNotification } from '@/composables/useNotification'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { toGroupId } from '@/models/group.model'
-import { toGroupUserId } from '@/models/groupuser.model'
+import { toGroupMemberId } from '@/models/groupmember.model'
 import { toTenantId } from '@/models/tenant.model'
 import { toUserId } from '@/models/user.model'
 import vuetify from '@/plugins/vuetify'
@@ -65,8 +65,8 @@ describe('GroupMemberContainer', () => {
 
     groupStore = useGroupStore()
     groupStore.groups = [makeGroup({ id: toGroupId('groupIdDefault') })]
-    groupStore.addGroupUser = vi.fn()
-    groupStore.removeGroupUser = vi.fn()
+    groupStore.addGroupMember = vi.fn()
+    groupStore.removeGroupMember = vi.fn()
 
     tenantStore = useTenantStore()
     tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
@@ -95,8 +95,11 @@ describe('GroupMemberContainer', () => {
     groupStore.groups = [
       makeGroup({
         id: toGroupId('groupId'),
-        groupUsers: [
-          makeGroupUser({ id: toGroupUserId('groupUserId'), user: member }),
+        members: [
+          makeGroupMember({
+            id: toGroupMemberId('groupMemberId'),
+            user: member,
+          }),
         ],
       }),
     ]
@@ -123,9 +126,7 @@ describe('GroupMemberContainer', () => {
         }),
       })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -162,10 +163,8 @@ describe('GroupMemberContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
-      groupStore.addGroupUser = vi.fn().mockResolvedValue(undefined)
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
+      groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -190,7 +189,7 @@ describe('GroupMemberContainer', () => {
       await user.click(screen.getByRole('button', { name: 'Add member' }))
 
       await waitFor(() => {
-        expect(groupStore.addGroupUser).toHaveBeenCalledWith(
+        expect(groupStore.addGroupMember).toHaveBeenCalledWith(
           'tenantId',
           'groupId',
           searchResult,
@@ -219,10 +218,8 @@ describe('GroupMemberContainer', () => {
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
-      groupStore.addGroupUser = vi
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
+      groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new DuplicateEntityError())
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([searchResult])
@@ -251,10 +248,8 @@ describe('GroupMemberContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
-      groupStore.addGroupUser = vi
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
+      groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new Error('unexpected'))
       tenantStore.tenants = [
@@ -290,9 +285,7 @@ describe('GroupMemberContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -331,9 +324,7 @@ describe('GroupMemberContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -372,9 +363,7 @@ describe('GroupMemberContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [] }),
-      ]
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId'), members: [] })]
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -412,14 +401,14 @@ describe('GroupMemberContainer', () => {
           lastName: 'memberLastName',
         }),
       })
-      const groupUser = makeGroupUser({
-        id: toGroupUserId('groupUserId'),
+      const groupMember = makeGroupMember({
+        id: toGroupMemberId('groupMemberId'),
         user: member,
       })
       groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [groupUser] }),
+        makeGroup({ id: toGroupId('groupId'), members: [groupMember] }),
       ]
-      groupStore.removeGroupUser = vi.fn().mockResolvedValue(undefined)
+      groupStore.removeGroupMember = vi.fn().mockResolvedValue(undefined)
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
@@ -440,10 +429,10 @@ describe('GroupMemberContainer', () => {
       await user.click(screen.getByRole('button', { name: 'Remove member' }))
 
       await waitFor(() => {
-        expect(groupStore.removeGroupUser).toHaveBeenCalledWith(
+        expect(groupStore.removeGroupMember).toHaveBeenCalledWith(
           toTenantId('tenantId'),
           toGroupId('groupId'),
-          toGroupUserId('groupUserId'),
+          toGroupMemberId('groupMemberId'),
         )
       })
       expect(notificationMock.success).toHaveBeenCalledWith('Member removed')
@@ -459,14 +448,14 @@ describe('GroupMemberContainer', () => {
           lastName: 'memberLastName',
         }),
       })
-      const groupUser = makeGroupUser({
-        id: toGroupUserId('groupUserId'),
+      const groupMember = makeGroupMember({
+        id: toGroupMemberId('groupMemberId'),
         user: member,
       })
       groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId'), groupUsers: [groupUser] }),
+        makeGroup({ id: toGroupId('groupId'), members: [groupMember] }),
       ]
-      groupStore.removeGroupUser = vi
+      groupStore.removeGroupMember = vi
         .fn()
         .mockRejectedValue(new Error('unexpected'))
       tenantStore.tenants = [

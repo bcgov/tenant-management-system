@@ -4,25 +4,25 @@ import { createPinia, setActivePinia } from 'pinia'
 import {
   makeGroup,
   makeGroupApiData,
+  makeGroupMember,
+  makeGroupMemberApiData,
   makeGroupService,
   makeGroupServiceApiData,
   makeGroupServiceRole,
-  makeGroupUser,
-  makeGroupUserApiData,
   makeServiceApiData,
   makeUser,
 } from '@/__tests__/__factories__'
 
+import type { GroupApiData } from '@/mappers/group.mapper'
 import { Group, type GroupDetailFields, toGroupId } from '@/models/group.model'
+import { GroupMember, toGroupMemberId } from '@/models/groupmember.model'
 import { toGroupServiceId } from '@/models/groupservice.model'
-import { GroupUser, toGroupUserId } from '@/models/groupuser.model'
+import { toGroupServiceRoleId } from '@/models/groupservicerole.model'
 import { toServiceId } from '@/models/service.model'
 import { toTenantId } from '@/models/tenant.model'
 import { groupService } from '@/services/group.service'
 import { serviceService } from '@/services/service.service'
 import { useGroupStore } from '@/stores/useGroupStore'
-import type { GroupApiData } from '@/mappers/group.mapper'
-import { toGroupServiceRoleId } from '@/models/groupservicerole.model'
 
 vi.mock('@/services/group.service', () => ({
   groupService: {
@@ -30,7 +30,7 @@ vi.mock('@/services/group.service', () => ({
     createGroup: vi.fn(),
     getGroup: vi.fn(),
     getTenantGroups: vi.fn(),
-    removeUserFromGroup: vi.fn(),
+    removeMemberFromGroup: vi.fn(),
     updateGroup: vi.fn(),
   },
 }))
@@ -111,55 +111,57 @@ describe('useGroupStore', () => {
     })
   })
 
-  describe('addGroupUser', () => {
-    it('appends a user to the group', async () => {
+  describe('addGroupMember', () => {
+    it('appends a member to the group', async () => {
       const store = useGroupStore()
-      const group = makeGroup({ groupUsers: [], id: toGroupId('groupId') })
+      const group = makeGroup({ members: [], id: toGroupId('groupId') })
       store.groups = [group]
-      const groupUserApiData = makeGroupUserApiData({
-        id: toGroupUserId('groupUserId'),
+      const groupMemberApiData = makeGroupMemberApiData({
+        id: toGroupMemberId('groupMemberId'),
       })
-      vi.mocked(groupService.addUserToGroup).mockResolvedValue(groupUserApiData)
+      vi.mocked(groupService.addUserToGroup).mockResolvedValue(
+        groupMemberApiData,
+      )
 
-      expect(store.groups[0].groupUsers).toHaveLength(0)
+      expect(store.groups[0].members).toHaveLength(0)
 
-      await store.addGroupUser(
+      await store.addGroupMember(
         toTenantId('tenantId'),
         toGroupId('groupId'),
         makeUser(),
       )
 
-      expect(store.groups[0].groupUsers).toHaveLength(1)
-      expect(store.groups[0].groupUsers[0]).toBeInstanceOf(GroupUser)
-      expect(store.groups[0].groupUsers[0].id).toBe('groupUserId')
+      expect(store.groups[0].members).toHaveLength(1)
+      expect(store.groups[0].members[0]).toBeInstanceOf(GroupMember)
+      expect(store.groups[0].members[0].id).toBe('groupMemberId')
     })
 
     it('does not alter the state on api error', async () => {
       const store = useGroupStore()
-      const group = makeGroup({ groupUsers: [], id: toGroupId('groupId') })
+      const group = makeGroup({ members: [], id: toGroupId('groupId') })
       store.groups = [group]
       vi.mocked(groupService.addUserToGroup).mockRejectedValueOnce(
         new Error('API error'),
       )
 
-      expect(store.groups[0].groupUsers).toHaveLength(0)
+      expect(store.groups[0].members).toHaveLength(0)
 
       await expect(
-        store.addGroupUser(
+        store.addGroupMember(
           toTenantId('tenantId'),
           toGroupId('groupId'),
           makeUser(),
         ),
       ).rejects.toThrow()
 
-      expect(store.groups[0].groupUsers).toHaveLength(0)
+      expect(store.groups[0].members).toHaveLength(0)
     })
 
     it('throws when group is not in the store', async () => {
       const store = useGroupStore()
 
       await expect(
-        store.addGroupUser(
+        store.addGroupMember(
           toTenantId('tenantId'),
           toGroupId('groupId'),
           makeUser(),
@@ -209,7 +211,7 @@ describe('useGroupStore', () => {
 
     it('does not alter the state on api error', async () => {
       const store = useGroupStore()
-      const group = makeGroup({ groupUsers: [], id: toGroupId('groupId') })
+      const group = makeGroup({ members: [], id: toGroupId('groupId') })
       store.groups = [group]
       vi.mocked(groupService.getGroup).mockRejectedValueOnce(
         new Error('API error'),
@@ -371,83 +373,83 @@ describe('useGroupStore', () => {
     })
   })
 
-  describe('removeGroupUser', () => {
-    it('removes the user from the group', async () => {
+  describe('removeGroupMember', () => {
+    it('removes the member from the group', async () => {
       const store = useGroupStore()
-      const targetUserId = toGroupUserId('groupUserId2')
+      const targetUserId = toGroupMemberId('groupUserId2')
       const group = makeGroup({
-        groupUsers: [
-          makeGroupUser({ id: toGroupUserId('groupUserId') }),
-          makeGroupUser({ id: targetUserId }),
+        members: [
+          makeGroupMember({ id: toGroupMemberId('groupUserId') }),
+          makeGroupMember({ id: targetUserId }),
         ],
         id: toGroupId('groupId'),
       })
       store.groups = [group]
 
-      await store.removeGroupUser(
+      await store.removeGroupMember(
         toTenantId('tenantId'),
         toGroupId('groupId'),
         targetUserId,
       )
 
-      expect(store.groups[0].groupUsers).toHaveLength(1)
-      expect(store.groups[0].groupUsers[0].id).toBe('groupUserId')
+      expect(store.groups[0].members).toHaveLength(1)
+      expect(store.groups[0].members[0].id).toBe('groupUserId')
     })
 
     it('does not alter the state on api error', async () => {
       const store = useGroupStore()
       const group = makeGroup({
-        groupUsers: [makeGroupUser({ id: toGroupUserId('groupUserId') })],
+        members: [makeGroupMember({ id: toGroupMemberId('groupUserId') })],
         id: toGroupId('groupId'),
       })
       store.groups = [group]
-      vi.mocked(groupService.removeUserFromGroup).mockRejectedValueOnce(
+      vi.mocked(groupService.removeMemberFromGroup).mockRejectedValueOnce(
         new Error('API error'),
       )
 
-      expect(store.groups[0].groupUsers).toHaveLength(1)
-      expect(store.groups[0].groupUsers[0].id).toBe('groupUserId')
+      expect(store.groups[0].members).toHaveLength(1)
+      expect(store.groups[0].members[0].id).toBe('groupUserId')
 
       await expect(
-        store.removeGroupUser(
+        store.removeGroupMember(
           toTenantId('tenantId'),
           toGroupId('groupId'),
-          toGroupUserId('groupUserId'),
+          toGroupMemberId('groupUserId'),
         ),
       ).rejects.toThrow()
 
-      expect(store.groups[0].groupUsers).toHaveLength(1)
-      expect(store.groups[0].groupUsers[0].id).toBe('groupUserId')
+      expect(store.groups[0].members).toHaveLength(1)
+      expect(store.groups[0].members[0].id).toBe('groupUserId')
     })
 
     it('throws when group is not in the store', async () => {
       const store = useGroupStore()
 
       await expect(
-        store.removeGroupUser(
+        store.removeGroupMember(
           toTenantId('tenantId'),
           toGroupId('groupId'),
-          toGroupUserId('groupUserId'),
+          toGroupMemberId('groupUserId'),
         ),
       ).rejects.toThrow('Group with ID groupId not found')
     })
 
-    it('handles removing a user id not present in groupUsers', async () => {
+    it('handles removing a user id not present in groupMembers', async () => {
       const store = useGroupStore()
       const group = makeGroup({
-        groupUsers: [makeGroupUser({ id: toGroupUserId('groupUserId') })],
+        members: [makeGroupMember({ id: toGroupMemberId('groupUserId') })],
         id: toGroupId('groupId'),
       })
       store.groups = [group]
 
-      await store.removeGroupUser(
+      await store.removeGroupMember(
         toTenantId('tenantId'),
         toGroupId('groupId'),
-        toGroupUserId('groupUserId2'),
+        toGroupMemberId('groupUserId2'),
       )
 
-      expect(store.groups[0].groupUsers).toHaveLength(1)
-      expect(store.groups[0].groupUsers[0].id).toBe('groupUserId')
+      expect(store.groups[0].members).toHaveLength(1)
+      expect(store.groups[0].members[0].id).toBe('groupUserId')
     })
   })
 
