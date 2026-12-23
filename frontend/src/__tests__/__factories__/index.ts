@@ -1,7 +1,7 @@
 import type { GroupApiData } from '@/mappers/group.mapper'
+import { type GroupMemberApiData } from '@/mappers/groupmember.mapper'
 import type { GroupServiceApiData } from '@/mappers/groupservice.mapper'
 import { type GroupServiceRoleApiData } from '@/mappers/groupservicerole.mapper'
-import { type GroupUserApiData } from '@/mappers/groupuser.mapper'
 import { type RoleApiData } from '@/mappers/role.mapper'
 import type { ServiceApiData } from '@/mappers/service.mapper'
 import { type ServiceRoleApiData } from '@/mappers/servicerole.mapper'
@@ -10,12 +10,12 @@ import { type TenantApiData } from '@/mappers/tenant.mapper'
 import { type TenantRequestApiData } from '@/mappers/tenantrequest.mapper'
 import { type UserApiData, type UserSearchApiData } from '@/mappers/user.mapper'
 import { Group, toGroupId } from '@/models/group.model'
+import { GroupMember, toGroupMemberId } from '@/models/groupmember.model'
 import { GroupService, toGroupServiceId } from '@/models/groupservice.model'
 import {
   GroupServiceRole,
   toGroupServiceRoleId,
 } from '@/models/groupservicerole.model'
-import { GroupUser, toGroupUserId } from '@/models/groupuser.model'
 import { Role, toRoleId } from '@/models/role.model'
 import {
   Service,
@@ -40,10 +40,10 @@ export const makeGroup = (overrides: Partial<Group> = {}): Group => {
     createdBy: overrides.createdBy ?? 'test-group-created-by',
     createdDate: overrides.createdDate ?? 'test-group-created-date',
     description: overrides.description ?? 'test-group-description',
-    groupServices: overrides.groupServices ?? [makeGroupService()],
-    groupUsers: overrides.groupUsers ?? [makeGroupUser()],
     id: overrides.id ?? toGroupId('test-group-id'),
+    members: overrides.members ?? [makeGroupMember()],
     name: overrides.name ?? 'test-group-name',
+    services: overrides.services ?? [makeGroupService()],
   })
 }
 
@@ -55,8 +55,8 @@ export const makeGroupApiData = (
     createdDateTime: overrides.createdDateTime ?? 'api-group-created-date-time',
     description: overrides.description ?? 'api-group-description',
     id: overrides.id ?? toGroupId('api-group-id'),
+    users: overrides.users ?? [makeGroupMemberApiData()],
     name: overrides.name ?? 'api-group-name',
-    users: overrides.users ?? [makeGroupUserApiData()],
   }
 }
 
@@ -120,22 +120,22 @@ export const makeGroupServiceRoleApiData = (
   }
 }
 
-// GroupUser Factory
+// GroupMember Factory
 
-export const makeGroupUser = (
-  overrides: Partial<GroupUser> = {},
-): GroupUser => {
-  return new GroupUser({
-    id: overrides.id ?? toGroupUserId('test-group-user-id'),
+export const makeGroupMember = (
+  overrides: Partial<GroupMember> = {},
+): GroupMember => {
+  return new GroupMember({
+    id: overrides.id ?? toGroupMemberId('test-group-member-id'),
     user: overrides.user ?? makeUser(),
   })
 }
 
-export const makeGroupUserApiData = (
-  overrides: Partial<GroupUserApiData> = {},
-): GroupUserApiData => {
+export const makeGroupMemberApiData = (
+  overrides: Partial<GroupMemberApiData> = {},
+): GroupMemberApiData => {
   return {
-    id: overrides.id ?? toGroupUserId('api-group-user-id'),
+    id: overrides.id ?? toGroupMemberId('api-group-member-id'),
     user: overrides.user ?? makeUserApiData(),
   }
 }

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
-  makeGroupUser,
+  makeGroupMember,
   makeSsoUser,
   makeUser,
   makeUserIdir,
@@ -11,7 +11,7 @@ import {
 import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import GroupMemberTable from '@/components/group/GroupMemberTable.vue'
-import { type GroupUser } from '@/models/groupuser.model'
+import { type GroupMember } from '@/models/groupmember.model'
 import vuetify from '@/plugins/vuetify'
 
 let currentAuthStore = createMockAuthStore()
@@ -21,7 +21,7 @@ vi.mock('@/stores/useAuthStore', () => ({
 
 function renderComponent(props: {
   isUserAdmin: boolean
-  groupMembers: GroupUser[]
+  members: GroupMember[]
 }) {
   return render(GroupMemberTable, {
     global: { plugins: [vuetify] },
@@ -38,7 +38,7 @@ describe('GroupMemberTable', () => {
   describe('Actions column', () => {
     it('is displayed for user admin', () => {
       const groupMembers = [
-        makeGroupUser({
+        makeGroupMember({
           user: makeUserIdir({
             ssoUser: makeSsoUser({
               firstName: 'firstName',
@@ -48,7 +48,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers, isUserAdmin: true })
+      renderComponent({ members: groupMembers, isUserAdmin: true })
 
       expect(
         screen.getByRole('columnheader', { name: 'Actions' }),
@@ -61,8 +61,8 @@ describe('GroupMemberTable', () => {
     })
 
     it('is not displayed for non-user admin', () => {
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               firstName: 'firstName',
@@ -72,7 +72,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers, isUserAdmin: false })
+      renderComponent({ members, isUserAdmin: false })
 
       expect(
         screen.queryByRole('columnheader', { name: 'Actions' }),
@@ -87,7 +87,7 @@ describe('GroupMemberTable', () => {
 
   describe('Empty state', () => {
     it('is displayed with button for user admin', () => {
-      renderComponent({ groupMembers: [], isUserAdmin: true })
+      renderComponent({ members: [], isUserAdmin: true })
 
       expect(
         screen.getByRole('button', { name: 'Add group member' }),
@@ -99,7 +99,7 @@ describe('GroupMemberTable', () => {
     })
 
     it('is displayed without button for non-user admin', () => {
-      renderComponent({ groupMembers: [], isUserAdmin: false })
+      renderComponent({ members: [], isUserAdmin: false })
 
       expect(
         screen.queryByRole('button', { name: 'Add group member' }),
@@ -113,8 +113,8 @@ describe('GroupMemberTable', () => {
 
   describe('Table data', () => {
     it("renders a row with each user's details", () => {
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               firstName: 'firstName1',
@@ -123,7 +123,7 @@ describe('GroupMemberTable', () => {
             }),
           }),
         }),
-        makeGroupUser({
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               firstName: 'firstName2',
@@ -134,7 +134,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers, isUserAdmin: true })
+      renderComponent({ members, isUserAdmin: true })
 
       expect(screen.getByText('firstName1')).toBeInTheDocument()
       expect(screen.getByText('lastName1')).toBeInTheDocument()
@@ -149,8 +149,8 @@ describe('GroupMemberTable', () => {
 
     it('filters rows based on the search input', async () => {
       const user = userEvent.setup()
-      const groupUsers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               email: 'alice@example.com',
@@ -159,7 +159,7 @@ describe('GroupMemberTable', () => {
             }),
           }),
         }),
-        makeGroupUser({
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               email: 'bob@example.com',
@@ -170,7 +170,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers: groupUsers, isUserAdmin: true })
+      renderComponent({ members, isUserAdmin: true })
 
       expect(screen.getByText('Anderson')).toBeInTheDocument()
       expect(screen.getByText('Barker')).toBeInTheDocument()
@@ -183,8 +183,8 @@ describe('GroupMemberTable', () => {
 
     it('shows a no-data message when the search filter matches no users', async () => {
       const user = userEvent.setup()
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               email: 'firstName.lastName@gov.bc.ca',
@@ -195,7 +195,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers, isUserAdmin: true })
+      renderComponent({ members, isUserAdmin: true })
 
       expect(screen.getByText('firstName')).toBeInTheDocument()
 
@@ -209,8 +209,8 @@ describe('GroupMemberTable', () => {
 
     it('clears the search when clear button is clicked', async () => {
       const user = userEvent.setup()
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUser({
             ssoUser: makeSsoUser({
               email: 'firstName.lastName@gov.bc.ca',
@@ -221,7 +221,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      renderComponent({ groupMembers, isUserAdmin: true })
+      renderComponent({ members, isUserAdmin: true })
       const searchInput = screen.getByLabelText('Search')
       await user.type(searchInput, 'no-such-user')
 
@@ -243,10 +243,7 @@ describe('GroupMemberTable', () => {
     it('is emitted when the button is clicked by tenant owner', async () => {
       const user = userEvent.setup()
 
-      const { emitted } = renderComponent({
-        groupMembers: [],
-        isUserAdmin: true,
-      })
+      const { emitted } = renderComponent({ members: [], isUserAdmin: true })
       await user.click(screen.getByRole('button', { name: 'Add group member' }))
 
       expect(emitted()['add-member']).toHaveLength(1)
@@ -256,10 +253,7 @@ describe('GroupMemberTable', () => {
     it('is emitted when the button is clicked by user admin', async () => {
       const user = userEvent.setup()
 
-      const { emitted } = renderComponent({
-        groupMembers: [],
-        isUserAdmin: true,
-      })
+      const { emitted } = renderComponent({ members: [], isUserAdmin: true })
       await user.click(screen.getByRole('button', { name: 'Add group member' }))
 
       expect(emitted()['add-member']).toHaveLength(1)
@@ -267,7 +261,7 @@ describe('GroupMemberTable', () => {
     })
 
     it('is not possible since no button for service user', async () => {
-      renderComponent({ groupMembers: [], isUserAdmin: false })
+      renderComponent({ members: [], isUserAdmin: false })
 
       expect(
         screen.queryByRole('button', { name: 'Add group member' }),
@@ -278,8 +272,8 @@ describe('GroupMemberTable', () => {
   describe('Remove member event', () => {
     it('is emitted after confirming', async () => {
       const user = userEvent.setup()
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUserIdir({
             ssoUser: makeSsoUser({
               firstName: 'firstName',
@@ -289,7 +283,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      const { emitted } = renderComponent({ groupMembers, isUserAdmin: true })
+      const { emitted } = renderComponent({ members, isUserAdmin: true })
       await user.click(
         screen.getByLabelText('Open menu for firstName lastName'),
       )
@@ -297,13 +291,13 @@ describe('GroupMemberTable', () => {
       await user.click(screen.getByRole('button', { name: 'Remove member' }))
 
       expect(emitted()['remove-member']).toHaveLength(1)
-      expect(emitted()['remove-member'][0]).toEqual(groupMembers)
+      expect(emitted()['remove-member'][0]).toEqual(members)
     })
 
     it('is not emitted after cancelling', async () => {
       const user = userEvent.setup()
-      const groupMembers = [
-        makeGroupUser({
+      const members = [
+        makeGroupMember({
           user: makeUserIdir({
             ssoUser: makeSsoUser({
               firstName: 'firstName',
@@ -313,7 +307,7 @@ describe('GroupMemberTable', () => {
         }),
       ]
 
-      const { emitted } = renderComponent({ groupMembers, isUserAdmin: true })
+      const { emitted } = renderComponent({ members, isUserAdmin: true })
       await user.click(
         screen.getByLabelText('Open menu for firstName lastName'),
       )

@@ -3,18 +3,18 @@ import { render, screen, waitFor } from '@testing-library/vue'
 import { describe, expect, it } from 'vitest'
 
 import {
-  makeGroupUser,
+  makeGroupMember,
   makeSsoUser,
   makeTenant,
   makeUser,
 } from '@/__tests__/__factories__'
 
-import UserSearch from '@/components/group/UserSearch.vue'
+import GroupMemberSearch from '@/components/group/GroupMemberSearch.vue'
+import type { GroupMember } from '@/models/groupmember.model'
 import type { Tenant } from '@/models/tenant.model'
 import type { User } from '@/models/user.model'
 import vuetify from '@/plugins/vuetify'
 import { IDIR_SEARCH_TYPE } from '@/utils/constants'
-import type { GroupUser } from '@/models/groupuser.model'
 
 const mockTenant = makeTenant()
 
@@ -35,7 +35,7 @@ const user2 = makeUser({
 })
 
 const defaultProps: {
-  currentMembers: GroupUser[] | null
+  currentMembers: GroupMember[] | null
   loading?: boolean
   searchResults: User[] | null
   tenant: Tenant
@@ -46,7 +46,7 @@ const defaultProps: {
 }
 
 const renderComponent = (props = defaultProps) => {
-  return render(UserSearch, {
+  return render(GroupMemberSearch, {
     props,
     global: {
       plugins: [vuetify],
@@ -69,7 +69,7 @@ const renderComponent = (props = defaultProps) => {
   })
 }
 
-describe('UserSearch', () => {
+describe('GroupMemberSearch', () => {
   describe('search', () => {
     it('disables the Search button when search text has fewer than 2 characters', () => {
       renderComponent()
@@ -173,7 +173,7 @@ describe('UserSearch', () => {
   })
 
   describe('row selection', () => {
-    it('emits the selected user', async () => {
+    it('emits the selected member', async () => {
       const user = userEvent.setup()
       const { emitted } = renderComponent({
         ...defaultProps,
@@ -197,9 +197,9 @@ describe('UserSearch', () => {
       expect(emitted().select).toEqual([[null]])
     })
 
-    it('shows a duplicate entry dialog and emits null when the user is already added', async () => {
+    it('shows a duplicate entry dialog and emits null when the member is already added', async () => {
       const user = userEvent.setup()
-      const currentGroupMember = makeGroupUser({
+      const currentGroupMember = makeGroupMember({
         user: makeUser({
           ssoUser: makeSsoUser({
             ssoUserId: user1.ssoUser.ssoUserId,
@@ -224,7 +224,7 @@ describe('UserSearch', () => {
 
     it('closes the duplicate entry dialog when OK is clicked', async () => {
       const user = userEvent.setup()
-      const currentGroupMember = makeGroupUser({
+      const currentGroupMember = makeGroupMember({
         user: makeUser({
           ssoUser: makeSsoUser({
             ssoUserId: user1.ssoUser.ssoUserId,

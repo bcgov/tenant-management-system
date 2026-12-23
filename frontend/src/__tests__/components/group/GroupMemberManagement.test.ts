@@ -1,11 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { makeGroup, makeGroupUser, makeTenant } from '@/__tests__/__factories__'
+import {
+  makeGroup,
+  makeGroupMember,
+  makeTenant,
+} from '@/__tests__/__factories__'
 
 import GroupMemberManagement from '@/components/group/GroupMemberManagement.vue'
 import { type Group } from '@/models/group.model'
-import { toGroupUserId } from '@/models/groupuser.model'
+import { toGroupMemberId } from '@/models/groupmember.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
 import vuetify from '@/plugins/vuetify'
@@ -15,29 +19,29 @@ vi.mock('@/utils/permissions', () => ({
   currentUserHasRole: vi.fn(),
 }))
 
-const groupMemberTableStub = {
-  emits: ['add-member', 'remove-member'],
-  name: 'GroupMemberTable',
-  props: ['isUserAdmin', 'groupMembers'],
-  template: `
-    <div>
-      <button @click="$emit('add-member')">stub-add-member</button>
-      <button @click="$emit('remove-member', groupMembers[0])">
-        stub-remove-member
-      </button>
-    </div>
-  `,
-}
-
-const userSearchStub = {
+const groupMemberSearchStub = {
   emits: ['clear-search', 'search', 'select'],
-  name: 'UserSearch',
+  name: 'GroupMemberSearch',
   props: ['loading', 'searchResults', 'tenant'],
   template: `
     <div>
       <button @click="$emit('search', 'email', 'text')">stub-search</button>
       <button @click="$emit('clear-search')">stub-clear-search</button>
       <button @click="$emit('select', { id: 'user-1' })">stub-select</button>
+    </div>
+  `,
+}
+
+const groupMemberTableStub = {
+  emits: ['add-member', 'remove-member'],
+  name: 'GroupMemberTable',
+  props: ['isUserAdmin', 'members'],
+  template: `
+    <div>
+      <button @click="$emit('add-member')">stub-add-member</button>
+      <button @click="$emit('remove-member', members[0])">
+        stub-remove-member
+      </button>
     </div>
   `,
 }
@@ -52,8 +56,8 @@ function renderComponent(props: {
     global: {
       plugins: [vuetify],
       stubs: {
+        GroupMemberSearch: groupMemberSearchStub,
         GroupMemberTable: groupMemberTableStub,
-        UserSearch: userSearchStub,
       },
     },
     props: {
@@ -72,9 +76,9 @@ describe('GroupMemberManagement', () => {
   describe('Member table', () => {
     it('remove-member event is forwarded', async () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
-      const groupUser = makeGroupUser({ id: toGroupUserId('groupUserId') })
+      const member = makeGroupMember({ id: toGroupMemberId('groupMemberId') })
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [groupUser] }),
+        group: makeGroup({ members: [member] }),
         tenant: makeTenant(),
       })
 
@@ -83,7 +87,7 @@ describe('GroupMemberManagement', () => {
       )
 
       expect(emitted().delete).toHaveLength(1)
-      expect(emitted().delete[0]).toEqual(['groupUserId'])
+      expect(emitted().delete[0]).toEqual(['groupMemberId'])
     })
 
     it('add-member event opens search', async () => {
@@ -110,7 +114,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(false)
 
       renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -123,7 +127,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       renderComponent({
-        group: makeGroup({ groupUsers: [] }),
+        group: makeGroup({ members: [] }),
         tenant: makeTenant(),
       })
 
@@ -136,7 +140,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -149,7 +153,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -168,7 +172,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -187,7 +191,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -206,7 +210,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -228,7 +232,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -249,7 +253,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 
@@ -266,7 +270,7 @@ describe('GroupMemberManagement', () => {
       vi.mocked(currentUserHasRole).mockReturnValue(true)
 
       const { emitted } = renderComponent({
-        group: makeGroup({ groupUsers: [makeGroupUser()] }),
+        group: makeGroup({ members: [makeGroupMember()] }),
         tenant: makeTenant(),
       })
 

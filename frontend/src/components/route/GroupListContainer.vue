@@ -104,7 +104,7 @@ const handleGroupCreate = async (
   // users, but the user add can be attempted later.
   if (addUser) {
     try {
-      await groupStore.addGroupUser(
+      await groupStore.addGroupMember(
         tenantId,
         group.id,
         authStore.authenticatedUser,

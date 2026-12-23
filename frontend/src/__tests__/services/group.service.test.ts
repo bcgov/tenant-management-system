@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
   makeGroupApiData,
-  makeGroupUserApiData,
+  makeGroupMemberApiData,
   makeSsoUser,
   makeSsoUserApiData,
   makeUser,
@@ -12,7 +12,7 @@ import {
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { ValidationError } from '@/errors/domain/ValidationError'
 import { toGroupId } from '@/models/group.model'
-import { toGroupUserId } from '@/models/groupuser.model'
+import { toGroupMemberId } from '@/models/groupmember.model'
 import { toSsoUserId } from '@/models/ssouser.model'
 import { toTenantId } from '@/models/tenant.model'
 import { toUserId } from '@/models/user.model'
@@ -117,7 +117,7 @@ describe('groupService', () => {
     })
 
     it('should correctly return data', async () => {
-      const groupUserApiData = makeGroupUserApiData({
+      const groupMemberApiData = makeGroupMemberApiData({
         user: makeUserApiData({
           id: toUserId('userId'),
           ssoUser: makeSsoUserApiData({
@@ -131,7 +131,9 @@ describe('groupService', () => {
           }),
         }),
       })
-      mockPost.mockResolvedValueOnce({ data: { groupUser: groupUserApiData } })
+      mockPost.mockResolvedValueOnce({
+        data: { groupUser: groupMemberApiData },
+      })
 
       const result = await groupService.addUserToGroup(
         toTenantId('tenantId'),
@@ -369,18 +371,18 @@ describe('groupService', () => {
     })
   })
 
-  describe('removeUserFromGroup', () => {
+  describe('removeMemberFromGroup', () => {
     it('should correctly call the api', async () => {
       mockDelete.mockResolvedValueOnce({})
 
-      await groupService.removeUserFromGroup(
+      await groupService.removeMemberFromGroup(
         toTenantId('tenantId'),
         toGroupId('groupId'),
-        toGroupUserId('groupUserId'),
+        toGroupMemberId('groupMemberId'),
       )
 
       expect(mockDelete).toHaveBeenCalledWith(
-        '/tenants/tenantId/groups/groupId/users/groupUserId',
+        '/tenants/tenantId/groups/groupId/users/groupMemberId',
       )
     })
 
@@ -389,15 +391,15 @@ describe('groupService', () => {
       mockDelete.mockRejectedValueOnce(error)
 
       await expect(
-        groupService.removeUserFromGroup(
+        groupService.removeMemberFromGroup(
           toTenantId('tenantId'),
           toGroupId('groupId'),
-          toGroupUserId('groupUserId'),
+          toGroupMemberId('groupMemberId'),
         ),
       ).rejects.toThrow(error)
 
       expect(mockedUtils.logApiError).toHaveBeenCalledWith(
-        'Error removing user from group',
+        'Error removing member from group',
         error,
       )
     })

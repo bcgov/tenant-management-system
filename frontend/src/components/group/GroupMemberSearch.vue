@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 import ButtonPrimary from '@/components/ui/ButtonPrimary.vue'
 import SimpleDialog from '@/components/ui/SimpleDialog.vue'
 import UserSearchTable from '@/components/user/UserSearchTable.vue'
-import { type GroupUser } from '@/models/groupuser.model'
+import { type GroupMember } from '@/models/groupmember.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
 import { type IdirSearchType, IDIR_SEARCH_TYPE } from '@/utils/constants'
@@ -12,7 +12,7 @@ import { type IdirSearchType, IDIR_SEARCH_TYPE } from '@/utils/constants'
 // --- Component Interface -----------------------------------------------------
 
 const { currentMembers, loading, searchResults, tenant } = defineProps<{
-  currentMembers: GroupUser[] | null
+  currentMembers: GroupMember[] | null
   loading?: boolean
   searchResults: User[] | null
   tenant: Tenant

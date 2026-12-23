@@ -5,7 +5,7 @@ import GroupMemberManagement from '@/components/group/GroupMemberManagement.vue'
 import { useNotification } from '@/composables/useNotification'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { type GroupId } from '@/models/group.model'
-import { type GroupUserId } from '@/models/groupuser.model'
+import { type GroupMemberId } from '@/models/groupmember.model'
 import { type TenantId } from '@/models/tenant.model'
 import { User } from '@/models/user.model'
 import { useGroupStore } from '@/stores/useGroupStore'
@@ -41,7 +41,7 @@ const tenant = computed(() => tenantStore.getTenant(tenantId))
 
 const handleAddMember = async (user: User) => {
   try {
-    await groupStore.addGroupUser(tenantId, groupId, user)
+    await groupStore.addGroupMember(tenantId, groupId, user)
     searchResults.value = null
     notification.success('Member added to group and tenant as a service user')
   } catch (error) {
@@ -61,9 +61,9 @@ const handleClearSearch = () => {
   searchResults.value = null
 }
 
-const handleDeleteMember = async (groupUserId: GroupUserId) => {
+const handleDeleteMember = async (groupMemberId: GroupMemberId) => {
   try {
-    await groupStore.removeGroupUser(tenantId, groupId, groupUserId)
+    await groupStore.removeGroupMember(tenantId, groupId, groupMemberId)
     notification.success('Member removed')
   } catch {
     notification.error('Failed to remove member from group')
