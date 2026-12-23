@@ -1,5 +1,6 @@
 import { Tenant } from '../entities/Tenant'
 import { TenantUser } from '../entities/TenantUser'
+import { SharedServiceRole } from '../entities/SharedServiceRole'
 import { SSOUser } from '../entities/SSOUser'
 import { Role } from '../entities/Role'
 import { EntityManager, FindManyOptions, In } from 'typeorm'
@@ -884,6 +885,7 @@ export class TenantRepository {
     const tenantId = input.tenantId
     const groupIds = input.groupIds
     const sharedServiceRoleIds = input.sharedServiceRoleIds
+    const clientIdentifier = input.clientIdentifier
     const query = em
       .createQueryBuilder(TenantUser, 'tu')
       .innerJoinAndSelect('tu.ssoUser', 'su')
@@ -911,6 +913,19 @@ export class TenantRepository {
           sharedServiceRoleIds,
         })
         .andWhere('gssr.is_deleted = :gssrIsDeleted', { gssrIsDeleted: false })
+
+      if (clientIdentifier) {
+        query
+          .innerJoin(
+            SharedServiceRole,
+            'ssr',
+            'ssr.id = gssr.shared_service_role_id',
+          )
+          .innerJoin('ssr.sharedService', 'ss')
+          .andWhere('ss.clientIdentifier = :clientIdentifier', {
+            clientIdentifier,
+          })
+      }
     }
 
     if (
