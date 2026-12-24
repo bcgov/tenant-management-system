@@ -1,5 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
+import { render, screen, waitFor } from '@testing-library/vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { useRoute } from 'vue-router'
@@ -12,11 +12,6 @@ import {
 
 import GroupHeader from '@/components/group/GroupHeader.vue'
 import vuetify from '@/plugins/vuetify'
-import { currentUserHasRole } from '@/utils/permissions'
-
-vi.mock('@/utils/permissions', () => ({
-  currentUserHasRole: vi.fn(),
-}))
 
 vi.mock('vue-router', () => ({
   useRoute: vi.fn(),
@@ -27,19 +22,21 @@ const createRoute = (path = '/current-path'): ReturnType<typeof useRoute> => {
   return reactive({ path }) as ReturnType<typeof useRoute>
 }
 
-const renderComponent = (props = {}) => {
-  return render(GroupHeader, {
+const renderComponent = (
+  props: Partial<InstanceType<typeof GroupHeader>['$props']> = {},
+) =>
+  render(GroupHeader, {
     global: { plugins: [vuetify] },
     props: {
       enabledRolesCount: 0,
       enabledServiceCount: 0,
       group: makeGroup(),
       isDuplicateName: false,
+      isUserAdmin: false,
       tenant: makeTenant(),
       ...props,
     },
   })
-}
 
 describe('GroupHeader', () => {
   beforeEach(() => {
@@ -69,10 +66,10 @@ describe('GroupHeader', () => {
       renderComponent()
 
       expect(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       ).toHaveAttribute('aria-expanded', 'false')
       expect(
-        screen.queryByRole('button', { name: /collapse group details/i }),
+        screen.queryByRole('button', { name: 'Collapse group details' }),
       ).not.toBeInTheDocument()
     })
 
@@ -81,14 +78,14 @@ describe('GroupHeader', () => {
 
       renderComponent()
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(
-        screen.queryByRole('button', { name: /expand group details/i }),
+        screen.queryByRole('button', { name: 'Expand group details' }),
       ).not.toBeInTheDocument()
       expect(
-        await screen.findByRole('button', { name: /collapse group details/i }),
+        await screen.findByRole('button', { name: 'Collapse group details' }),
       ).toBeInTheDocument()
     })
   })
@@ -108,7 +105,7 @@ describe('GroupHeader', () => {
 
       renderComponent({ group })
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('groupDescription')).toBeInTheDocument()
@@ -119,7 +116,7 @@ describe('GroupHeader', () => {
       const user = userEvent.setup()
 
       renderComponent({ group })
-      screen.getByRole('button', { name: /expand group details/i }).focus()
+      screen.getByRole('button', { name: 'Expand group details' }).focus()
       await user.keyboard('{Enter}')
 
       expect(await screen.findByText('groupDescription')).toBeInTheDocument()
@@ -131,7 +128,7 @@ describe('GroupHeader', () => {
 
       renderComponent({ group })
       const toggle = screen.getByRole('button', {
-        name: /expand group details/i,
+        name: 'Expand group details',
       })
       await user.click(toggle)
       await screen.findByText('groupDescription')
@@ -164,7 +161,7 @@ describe('GroupHeader', () => {
       expect(screen.queryByText('createdDate')).not.toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('createdDate')).toBeInTheDocument()
@@ -179,7 +176,7 @@ describe('GroupHeader', () => {
       expect(screen.queryByText('createdBy')).not.toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('createdBy')).toBeInTheDocument()
@@ -196,7 +193,7 @@ describe('GroupHeader', () => {
       expect(screen.queryByText('3')).not.toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('3')).toBeInTheDocument()
@@ -210,7 +207,7 @@ describe('GroupHeader', () => {
       expect(screen.queryByText('4')).not.toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('4')).toBeInTheDocument()
@@ -224,7 +221,7 @@ describe('GroupHeader', () => {
       expect(screen.queryByText('5')).not.toBeInTheDocument()
 
       await user.click(
-        screen.getByRole('button', { name: /expand group details/i }),
+        screen.getByRole('button', { name: 'Expand group details' }),
       )
 
       expect(await screen.findByText('5')).toBeInTheDocument()
@@ -240,7 +237,7 @@ describe('GroupHeader', () => {
 
       renderComponent({ group })
       const toggle = screen.getByRole('button', {
-        name: /expand group details/i,
+        name: 'Expand group details',
       })
       await user.click(toggle)
       await screen.findByText('groupDescription')
@@ -256,176 +253,81 @@ describe('GroupHeader', () => {
 
   describe('edit details button', () => {
     it('is shown for admins', () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
-      renderComponent()
+      renderComponent({ isUserAdmin: true })
 
       expect(
-        screen.getByRole('button', { name: /edit group details/i }),
+        screen.getByRole('button', { name: 'Edit group details' }),
       ).toBeInTheDocument()
     })
 
     it('is hidden for non-admins', () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(false)
-
-      renderComponent()
+      renderComponent({ isUserAdmin: false })
 
       expect(
-        screen.queryByRole('button', { name: /edit group details/i }),
+        screen.queryByRole('button', { name: 'Edit group details' }),
       ).not.toBeInTheDocument()
     })
 
     it('dialog is not opened before clicked', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       renderComponent()
 
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
     it('opens dialog when clicked', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
       const user = userEvent.setup()
 
-      renderComponent()
+      renderComponent({ isUserAdmin: true })
       await user.click(
-        screen.getByRole('button', { name: /edit group details/i }),
+        screen.getByRole('button', { name: 'Edit group details' }),
       )
 
       expect(await screen.findByRole('dialog')).toBeInTheDocument()
     })
 
-    it('closes dialog when the dialog emits update:modelValue', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
+    it('closes the dialog when Cancel is clicked', async () => {
       const user = userEvent.setup()
 
-      render(GroupHeader, {
-        props: {
-          enabledRolesCount: 0,
-          enabledServiceCount: 0,
-          group: makeGroup(),
-          isDuplicateName: false,
-          tenant: makeTenant(),
-        },
-        global: {
-          plugins: [vuetify],
-          stubs: {
-            GroupEditDialog: {
-              props: ['modelValue'],
-              emits: ['update:modelValue'],
-              template: `
-          <div v-if="modelValue" role="dialog">
-            <button
-              type="button"
-              @click="$emit('update:modelValue', false)"
-            >
-              Close
-            </button>
-          </div>
-        `,
-            },
-          },
-        },
-      })
+      renderComponent({ isUserAdmin: true })
       await user.click(
-        screen.getByRole('button', { name: /edit group details/i }),
+        screen.getByRole('button', { name: 'Edit group details' }),
       )
 
       expect(await screen.findByRole('dialog')).toBeInTheDocument()
 
-      await user.click(screen.getByRole('button', { name: /close/i }))
+      await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() => {
+        expect(
+          screen.getByRole('heading', {
+            name: 'Edit group details',
+            hidden: true,
+          }),
+        ).not.toBeVisible()
+      })
     })
 
-    it('closes dialog when dialog emits update:modelValue', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
+    it('emits submit when the dialog is submitted', async () => {
       const user = userEvent.setup()
+      const group = makeGroup({ name: 'groupName' })
 
-      render(GroupHeader, {
-        props: {
-          enabledRolesCount: 0,
-          enabledServiceCount: 0,
-          group: makeGroup(),
-          isDuplicateName: false,
-          tenant: makeTenant(),
-        },
-        global: {
-          plugins: [vuetify],
-          stubs: {
-            GroupEditDialog: {
-              props: ['modelValue'],
-              emits: ['update:modelValue'],
-              template: `
-            <div v-if="modelValue" role="dialog">
-              <button
-                type="button"
-                @click="$emit('update:modelValue', false)"
-              >
-                Close
-              </button>
-            </div>
-          `,
-            },
-          },
-        },
-      })
+      const { emitted } = renderComponent({ group, isUserAdmin: true })
 
       await user.click(
-        screen.getByRole('button', { name: /edit group details/i }),
+        screen.getByRole('button', { name: 'Edit group details' }),
       )
+      await user.clear(screen.getByRole('textbox', { name: /^Group name/ }))
+      await user.type(
+        screen.getByRole('textbox', { name: /^Group name/ }),
+        'groupNameNew',
+      )
+      await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-      expect(await screen.findByRole('dialog')).toBeInTheDocument()
-
-      await user.click(screen.getByRole('button', { name: /close/i }))
-
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    })
-
-    it('emits submit when dialog is submitted', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-      const updatedGroup = makeGroup({ name: 'Updated group' })
-
-      const { emitted } = render(GroupHeader, {
-        props: {
-          enabledRolesCount: 0,
-          enabledServiceCount: 0,
-          group: makeGroup(),
-          isDuplicateName: false,
-          tenant: makeTenant(),
-        },
-        global: {
-          plugins: [vuetify],
-          stubs: {
-            GroupEditDialog: {
-              props: ['modelValue'],
-              emits: ['submit'],
-              template: `
-            <div v-if="modelValue" role="dialog">
-              <button
-                type="button"
-                @click="$emit('submit', updatedGroup)"
-              >
-                Submit
-              </button>
-            </div>
-          `,
-              setup() {
-                return { updatedGroup }
-              },
-            },
-          },
-        },
+      await waitFor(() => {
+        expect(emitted().submit).toEqual([
+          [{ name: 'groupNameNew', description: group.description }],
+        ])
       })
-
-      const user = userEvent.setup()
-
-      await user.click(
-        screen.getByRole('button', { name: /edit group details/i }),
-      )
-      await user.click(screen.getByRole('button', { name: /submit/i }))
-
-      expect(emitted().submit).toEqual([[updatedGroup]])
     })
   })
 })

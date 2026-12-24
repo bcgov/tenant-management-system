@@ -16,8 +16,6 @@ import GroupEditDialog from '@/components/group/GroupEditDialog.vue'
 import StatBlock from '@/components/ui/StatBlock.vue'
 import { type Group, type GroupDetailFields } from '@/models/group.model'
 import { type Tenant } from '@/models/tenant.model'
-import { ROLES } from '@/utils/constants'
-import { currentUserHasRole } from '@/utils/permissions'
 
 // --- Component Interface -----------------------------------------------------
 
@@ -26,12 +24,14 @@ const {
   enabledServiceCount,
   group,
   isDuplicateName,
+  isUserAdmin,
   tenant,
 } = defineProps<{
   enabledRolesCount: number
   enabledServiceCount: number
   group: Group
   isDuplicateName: boolean
+  isUserAdmin: boolean
   tenant: Tenant
 }>()
 
@@ -41,17 +41,6 @@ const emit = defineEmits<{
   'clear-duplicate-error': []
   submit: [GroupDetailFields]
 }>()
-
-// --- Computed Values ---------------------------------------------------------
-
-const isUserAdmin = computed(() => {
-  // A tenant owner, by default, is also a user admin - even if they don't have
-  // the USER_ADMIN role.
-  return (
-    currentUserHasRole(tenant, ROLES.TENANT_OWNER.value) ||
-    currentUserHasRole(tenant, ROLES.USER_ADMIN.value)
-  )
-})
 
 // --- Store and Composable Setup ----------------------------------------------
 
