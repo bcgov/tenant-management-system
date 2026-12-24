@@ -11,6 +11,8 @@ import { type GroupDetailFields, type GroupId } from '@/models/group.model'
 import { type TenantId } from '@/models/tenant.model'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
+import { ROLES } from '@/utils/constants'
+import { currentUserHasRole } from '@/utils/permissions'
 
 // --- Component Interface -----------------------------------------------------
 
@@ -46,9 +48,32 @@ const enabledServiceCount = computed(
       .length,
 )
 
-const group = computed(() => groupStore.getGroup(groupId))
+const group = computed(() => {
+  const group = groupStore.getGroup(groupId)
+  if (!group) {
+    throw new Error(`Group ${groupId} not found`)
+  }
 
-const tenant = computed(() => tenantStore.getTenant(tenantId))
+  return group
+})
+
+const isUserAdmin = computed(() => {
+  // A tenant owner, by default, is also a user admin - even if they don't have
+  // the USER_ADMIN role.
+  return (
+    currentUserHasRole(tenant.value, ROLES.TENANT_OWNER.value) ||
+    currentUserHasRole(tenant.value, ROLES.USER_ADMIN.value)
+  )
+})
+
+const tenant = computed(() => {
+  const tenant = tenantStore.getTenant(tenantId)
+  if (!tenant) {
+    throw new Error(`Tenant ${tenantId} not found`)
+  }
+
+  return tenant
+})
 
 // --- Component Methods -------------------------------------------------------
 
@@ -113,9 +138,10 @@ init() // NOSONAR
       v-model:dialog-visible="dialogVisible"
       :enabled-roles-count="enabledRolesCount"
       :enabled-service-count="enabledServiceCount"
-      :group="group!"
+      :group="group"
       :is-duplicate-name="isDuplicateName"
-      :tenant="tenant!"
+      :is-user-admin="isUserAdmin"
+      :tenant="tenant"
       @clear-duplicate-error="isDuplicateName = false"
       @submit="handleGroupEdit"
     />

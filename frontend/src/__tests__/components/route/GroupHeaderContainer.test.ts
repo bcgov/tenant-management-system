@@ -9,6 +9,7 @@ import {
   makeGroupService,
   makeGroupServiceRole,
   makeRoleTenantOwner,
+  makeRoleUserAdmin,
   makeTenant,
   makeUser,
 } from '@/__tests__/__factories__'
@@ -20,8 +21,6 @@ import { DomainError } from '@/errors/domain/DomainError'
 import { DuplicateEntityError } from '@/errors/domain/DuplicateEntityError'
 import { ServerError } from '@/errors/domain/ServerError'
 import { toGroupId } from '@/models/group.model'
-import { toGroupServiceId } from '@/models/groupservice.model'
-import { toGroupServiceRoleId } from '@/models/groupservicerole.model'
 import { toTenantId } from '@/models/tenant.model'
 import vuetify from '@/plugins/vuetify'
 import { useGroupStore } from '@/stores/useGroupStore'
@@ -36,13 +35,13 @@ vi.mock('vue-router', async (importOriginal) => {
   }
 })
 
-vi.mock('@/composables/useNotification', () => ({
-  useNotification: vi.fn(),
-}))
-
 let currentAuthStore = createMockAuthStore()
 vi.mock('@/stores/useAuthStore', () => ({
   useAuthStore: () => currentAuthStore,
+}))
+
+vi.mock('@/composables/useNotification', () => ({
+  useNotification: vi.fn(),
 }))
 
 const renderComponent = ({
@@ -71,6 +70,7 @@ const renderComponent = ({
 describe('GroupHeaderContainer', () => {
   let groupStore: ReturnType<typeof useGroupStore>
   let tenantStore: ReturnType<typeof useTenantStore>
+
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
@@ -79,24 +79,13 @@ describe('GroupHeaderContainer', () => {
     currentAuthStore = createMockAuthStore()
 
     groupStore = useGroupStore()
-    groupStore.groups = [
-      makeGroup({
-        id: toGroupId('groupIdDefault'),
-        description: 'groupDescriptionDefault',
-        name: 'groupNameDefault',
-      }),
-    ]
+    groupStore.groups = [makeGroup({ id: toGroupId('groupIdDefault') })]
     groupStore.fetchGroup = vi.fn().mockResolvedValue(undefined)
     groupStore.fetchGroupServices = vi.fn().mockResolvedValue(undefined)
     groupStore.updateGroupDetails = vi.fn().mockResolvedValue(undefined)
 
     tenantStore = useTenantStore()
-    tenantStore.tenants = [
-      makeTenant({
-        id: toTenantId('tenantIdDefault'),
-        name: 'tenantNameDefault',
-      }),
-    ]
+    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
 
     notificationMock = {
       messages: ref([]),
@@ -109,111 +98,141 @@ describe('GroupHeaderContainer', () => {
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
-  it('fetches the group and group services on mount', () => {
-    groupStore.groups = [makeGroup({ id: toGroupId('groupId') })]
-    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
+  describe('initialization', () => {
+    it('fetches the group and group services on mount', () => {
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId') })]
+      tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
 
-    renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
+      renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
 
-    expect(groupStore.fetchGroup).toHaveBeenCalledWith('tenantId', 'groupId')
-    expect(groupStore.fetchGroupServices).toHaveBeenCalledWith(
-      'tenantId',
-      'groupId',
-    )
-  })
-
-  it('shows an error when loading the group fails', async () => {
-    groupStore.fetchGroup = vi.fn().mockRejectedValue(new Error())
-
-    renderComponent()
-
-    await waitFor(() => {
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load group',
+      expect(groupStore.fetchGroup).toHaveBeenCalledWith('tenantId', 'groupId')
+      expect(groupStore.fetchGroupServices).toHaveBeenCalledWith(
+        'tenantId',
+        'groupId',
       )
     })
-  })
 
-  it('shows an error when loading group services fails', async () => {
-    groupStore.fetchGroupServices = vi.fn().mockRejectedValue(new Error())
+    it('shows an error when loading the group fails', async () => {
+      groupStore.fetchGroup = vi.fn().mockRejectedValue(new Error())
 
-    renderComponent()
+      renderComponent()
 
-    await waitFor(() => {
-      expect(notificationMock.error).toHaveBeenCalledWith(
-        'Failed to load group services',
-      )
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load group',
+        )
+      })
     })
-  })
 
-  it('renders the group and tenant details', async () => {
-    groupStore.groups = [
-      makeGroup({ id: toGroupId('groupId'), name: 'My Group' }),
-    ]
-    tenantStore.tenants = [
-      makeTenant({ id: toTenantId('tenantId'), name: 'My Tenant' }),
-    ]
+    it('shows an error when loading group services fails', async () => {
+      groupStore.fetchGroupServices = vi.fn().mockRejectedValue(new Error())
 
-    renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
+      renderComponent()
 
-    expect(await screen.findByText('My Group')).toBeInTheDocument()
-    expect(screen.getByText('Tenant: My Tenant')).toBeInTheDocument()
-  })
+      await waitFor(() => {
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load group services',
+        )
+      })
+    })
 
-  it('shows the computed role and service counts', async () => {
-    const user = userEvent.setup()
-    groupStore.groupServices = [
-      makeGroupService({
-        id: toGroupServiceId('groupServiceId1'),
-        roles: [
-          makeGroupServiceRole({
-            id: toGroupServiceRoleId('roleId1'),
-            isEnabled: false,
-            name: 'roleName1',
+    it('throws when the group cannot be found', async () => {
+      groupStore.groups = []
+      const errorHandler = vi.fn()
+
+      render(GroupHeaderContainer, {
+        props: {
+          groupId: toGroupId('groupId'),
+          tenantId: toTenantId('tenantId'),
+        },
+        global: {
+          config: { errorHandler },
+          plugins: [vuetify],
+          stubs: { RouterView: true },
+        },
+      })
+
+      await waitFor(() => {
+        expect(errorHandler).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: 'Group groupId not found',
           }),
-        ],
-      }),
-      makeGroupService({
-        id: toGroupServiceId('groupServiceId2'),
-        roles: [
-          makeGroupServiceRole({
-            id: toGroupServiceRoleId('roleId2'),
-            isEnabled: true,
-            name: 'roleName2',
-          }),
-          makeGroupServiceRole({
-            id: toGroupServiceRoleId('roleId3'),
-            isEnabled: false,
-            name: 'roleName3',
-          }),
-          makeGroupServiceRole({
-            id: toGroupServiceRoleId('roleId4'),
-            isEnabled: true,
-            name: 'roleName4',
-          }),
-        ],
-      }),
-      makeGroupService({
-        id: toGroupServiceId('groupServiceId3'),
-        roles: [
-          makeGroupServiceRole({
-            id: toGroupServiceRoleId('roleId5'),
-            isEnabled: true,
-            name: 'roleName5',
-          }),
-        ],
-      }),
-    ]
+          expect.anything(),
+          expect.any(String),
+        )
+      })
+    })
 
-    renderComponent()
-    await user.click(
-      await screen.findByRole('button', { name: 'Expand group details' }),
-    )
+    it('throws when the tenant cannot be found', async () => {
+      groupStore.groups = [makeGroup({ id: toGroupId('groupId') })]
+      tenantStore.tenants = []
+      const errorHandler = vi.fn()
 
-    expect(screen.getByText('Roles')).toBeInTheDocument()
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByText('Enabled services')).toBeInTheDocument()
-    expect(screen.getByText('2')).toBeInTheDocument()
+      render(GroupHeaderContainer, {
+        props: {
+          groupId: toGroupId('groupId'),
+          tenantId: toTenantId('tenantId'),
+        },
+        global: {
+          config: { errorHandler },
+          plugins: [vuetify],
+          stubs: { RouterView: true },
+        },
+      })
+
+      await waitFor(() => {
+        expect(errorHandler).toHaveBeenCalledWith(
+          expect.objectContaining({
+            message: 'Tenant tenantId not found',
+          }),
+          expect.anything(),
+          expect.any(String),
+        )
+      })
+    })
+
+    it('renders the group and tenant details', async () => {
+      groupStore.groups = [
+        makeGroup({ id: toGroupId('groupId'), name: 'groupName' }),
+      ]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), name: 'tenantName' }),
+      ]
+
+      renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
+
+      expect(await screen.findByText('groupName')).toBeInTheDocument()
+      expect(screen.getByText('Tenant: tenantName')).toBeInTheDocument()
+    })
+
+    it('shows the computed role and service counts', async () => {
+      const user = userEvent.setup()
+      groupStore.groupServices = [
+        makeGroupService({
+          roles: [makeGroupServiceRole({ isEnabled: false })],
+        }),
+        makeGroupService({
+          roles: [
+            makeGroupServiceRole({ isEnabled: true }),
+            makeGroupServiceRole({ isEnabled: false }),
+            makeGroupServiceRole({ isEnabled: true }),
+          ],
+        }),
+        makeGroupService({
+          roles: [makeGroupServiceRole({ isEnabled: true })],
+        }),
+      ]
+
+      renderComponent()
+      await user.click(
+        await screen.findByRole('button', { name: 'Expand group details' }),
+      )
+
+      expect(screen.getByText('Roles')).toBeInTheDocument()
+      expect(screen.getByText('3')).toBeInTheDocument()
+      expect(screen.getByText('Enabled services')).toBeInTheDocument()
+      expect(screen.getByText('2')).toBeInTheDocument()
+    })
   })
 
   describe('edit dialog', () => {
@@ -258,25 +277,46 @@ describe('GroupHeaderContainer', () => {
       })
     })
 
-    it('prefills the form with the current group details', async () => {
-      const user = userEvent.setup()
-      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+    it('allows user admins to edit group details', async () => {
+      const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
 
       renderComponent({ tenantId: 'tenantId' })
+
+      expect(
+        await screen.findByRole('button', { name: 'Edit group details' }),
+      ).toBeInTheDocument()
+    })
+
+    it('prefills the form with the current group details', async () => {
+      const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      groupStore.groups = [
+        makeGroup({
+          id: toGroupId('groupId'),
+          description: 'groupDescription',
+          name: 'groupName',
+        }),
+      ]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+
+      renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
       await user.click(
         await screen.findByRole('button', { name: 'Edit group details' }),
       )
 
       expect(screen.getByRole('textbox', { name: /^Group name/ })).toHaveValue(
-        'groupNameDefault',
+        'groupName',
       )
       expect(
         screen.getByRole('textbox', { name: /^Group description/ }),
-      ).toHaveValue('groupDescriptionDefault')
+      ).toHaveValue('groupDescription')
     })
 
     it('updates the group details when submitted', async () => {
@@ -286,8 +326,8 @@ describe('GroupHeaderContainer', () => {
       groupStore.groups = [
         makeGroup({
           id: toGroupId('groupId'),
-          description: 'Old description',
-          name: 'Old name',
+          description: 'groupDescription',
+          name: 'groupName',
         }),
       ]
       tenantStore.tenants = [
@@ -301,14 +341,14 @@ describe('GroupHeaderContainer', () => {
       await user.clear(screen.getByRole('textbox', { name: /^Group name/ }))
       await user.type(
         screen.getByRole('textbox', { name: /^Group name/ }),
-        'Updated name',
+        'groupNameNew',
       )
       await user.clear(
         screen.getByRole('textbox', { name: /^Group description/ }),
       )
       await user.type(
         screen.getByRole('textbox', { name: /^Group description/ }),
-        'Updated description',
+        'groupDescriptionNew',
       )
       await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
@@ -316,7 +356,7 @@ describe('GroupHeaderContainer', () => {
         expect(groupStore.updateGroupDetails).toHaveBeenCalledWith(
           'tenantId',
           'groupId',
-          { description: 'Updated description', name: 'Updated name' },
+          { description: 'groupDescriptionNew', name: 'groupNameNew' },
         )
       })
     })
@@ -328,8 +368,8 @@ describe('GroupHeaderContainer', () => {
       groupStore.groups = [
         makeGroup({
           id: toGroupId('groupId'),
-          description: 'Old description',
-          name: 'Old name',
+          description: 'groupDescription',
+          name: 'groupName',
         }),
       ]
       tenantStore.tenants = [
@@ -343,14 +383,14 @@ describe('GroupHeaderContainer', () => {
       await user.clear(screen.getByRole('textbox', { name: /^Group name/ }))
       await user.type(
         screen.getByRole('textbox', { name: /^Group name/ }),
-        '  Updated name  ',
+        '  groupNameNew  ',
       )
       await user.clear(
         screen.getByRole('textbox', { name: /^Group description/ }),
       )
       await user.type(
         screen.getByRole('textbox', { name: /^Group description/ }),
-        '  Updated description  ',
+        '  groupDescriptionNew  ',
       )
       await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
@@ -358,7 +398,7 @@ describe('GroupHeaderContainer', () => {
         expect(groupStore.updateGroupDetails).toHaveBeenCalledWith(
           'tenantId',
           'groupId',
-          { description: 'Updated description', name: 'Updated name' },
+          { description: 'groupDescriptionNew', name: 'groupNameNew' },
         )
       })
     })
@@ -367,18 +407,11 @@ describe('GroupHeaderContainer', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      groupStore.groups = [
-        makeGroup({
-          id: toGroupId('groupId'),
-          description: 'Old description',
-          name: 'Old name',
-        }),
-      ]
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
 
-      renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
+      renderComponent({ tenantId: 'tenantId' })
       await user.click(
         await screen.findByRole('button', { name: 'Edit group details' }),
       )
@@ -427,6 +460,9 @@ describe('GroupHeaderContainer', () => {
         const user = userEvent.setup()
         const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
         currentAuthStore = createMockAuthStore({ user: currentUser })
+        groupStore.groups = [
+          makeGroup({ id: toGroupId('groupId'), name: 'groupName' }),
+        ]
         groupStore.updateGroupDetails = vi
           .fn()
           .mockRejectedValue(new DuplicateEntityError())
@@ -434,7 +470,7 @@ describe('GroupHeaderContainer', () => {
           makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
         ]
 
-        renderComponent({ tenantId: 'tenantId' })
+        renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
         await user.click(
           await screen.findByRole('button', { name: 'Edit group details' }),
         )
@@ -448,7 +484,7 @@ describe('GroupHeaderContainer', () => {
 
         await user.type(
           screen.getByRole('textbox', { name: /^Group name/ }),
-          ' changed',
+          'groupNameNew',
         )
 
         await waitFor(() => {
@@ -464,6 +500,9 @@ describe('GroupHeaderContainer', () => {
         const user = userEvent.setup()
         const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
         currentAuthStore = createMockAuthStore({ user: currentUser })
+        groupStore.groups = [
+          makeGroup({ id: toGroupId('groupId'), name: 'groupName' }),
+        ]
         groupStore.updateGroupDetails = vi
           .fn()
           .mockRejectedValueOnce(new DuplicateEntityError())
@@ -472,7 +511,7 @@ describe('GroupHeaderContainer', () => {
           makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
         ]
 
-        renderComponent({ tenantId: 'tenantId' })
+        renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
         await user.click(
           await screen.findByRole('button', { name: 'Edit group details' }),
         )
@@ -487,7 +526,7 @@ describe('GroupHeaderContainer', () => {
         await user.clear(screen.getByRole('textbox', { name: /^Group name/ }))
         await user.type(
           screen.getByRole('textbox', { name: /^Group name/ }),
-          'Unique group name',
+          'groupNameNew',
         )
 
         await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -499,6 +538,11 @@ describe('GroupHeaderContainer', () => {
         })
 
         expect(groupStore.updateGroupDetails).toHaveBeenCalledTimes(2)
+        expect(groupStore.updateGroupDetails).toHaveBeenLastCalledWith(
+          toTenantId('tenantId'),
+          toGroupId('groupId'),
+          expect.objectContaining({ name: 'groupNameNew' }),
+        )
       })
 
       it('shows the user message from a DomainError', async () => {
@@ -577,9 +621,7 @@ describe('GroupHeaderContainer', () => {
         const user = userEvent.setup()
         const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
         currentAuthStore = createMockAuthStore({ user: currentUser })
-        groupStore.updateGroupDetails = vi
-          .fn()
-          .mockRejectedValue(new Error('unexpected'))
+        groupStore.updateGroupDetails = vi.fn().mockRejectedValue(new Error())
         tenantStore.tenants = [
           makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
         ]

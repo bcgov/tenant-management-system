@@ -4,7 +4,15 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 
-import { makeService, makeTenant } from '@/__tests__/__factories__'
+import {
+  makeRoleServiceUser,
+  makeRoleTenantOwner,
+  makeRoleUserAdmin,
+  makeService,
+  makeTenant,
+  makeUser,
+} from '@/__tests__/__factories__'
+import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import TenantServiceContainer from '@/components/route/TenantServiceContainer.vue'
 import { useNotification } from '@/composables/useNotification'
@@ -13,18 +21,17 @@ import { toTenantId } from '@/models/tenant.model'
 import vuetify from '@/plugins/vuetify'
 import { useServiceStore } from '@/stores/useServiceStore'
 import { useTenantStore } from '@/stores/useTenantStore'
-import { currentUserHasRole } from '@/utils/permissions'
+
+let currentAuthStore = createMockAuthStore()
+vi.mock('@/stores/useAuthStore', () => ({
+  useAuthStore: () => currentAuthStore,
+}))
 
 vi.mock('@/composables/useNotification', () => ({
   useNotification: vi.fn(),
 }))
 
-vi.mock('@/utils/permissions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/permissions')>()),
-  currentUserHasRole: vi.fn(),
-}))
-
-const renderComponent = (tenantId = 'tenantId1') =>
+const renderComponent = (tenantId = 'tenantIdDefault') =>
   render(TenantServiceContainer, {
     global: { plugins: [vuetify] },
     props: { tenantId: toTenantId(tenantId) },
@@ -33,6 +40,7 @@ const renderComponent = (tenantId = 'tenantId1') =>
 describe('TenantServiceContainer.vue', () => {
   let serviceStore: ReturnType<typeof useServiceStore>
   let tenantStore: ReturnType<typeof useTenantStore>
+
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
@@ -40,17 +48,14 @@ describe('TenantServiceContainer.vue', () => {
 
     setActivePinia(createPinia())
 
+    currentAuthStore = createMockAuthStore()
+
     serviceStore = useServiceStore()
-    tenantStore = useTenantStore()
-
-    tenantStore.getTenant = vi
-      .fn()
-      .mockReturnValue(makeTenant({ id: toTenantId('tenantId1') }))
-
     serviceStore.fetchServices = vi.fn().mockResolvedValue(undefined)
     serviceStore.fetchTenantServices = vi.fn().mockResolvedValue(undefined)
 
-    vi.mocked(currentUserHasRole).mockReturnValue(true)
+    tenantStore = useTenantStore()
+    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
 
     notificationMock = {
       messages: ref([]),
@@ -60,25 +65,25 @@ describe('TenantServiceContainer.vue', () => {
       success: vi.fn(),
       warning: vi.fn(),
     }
-
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
   describe('initialization', () => {
     it('fetches services and tenant services on mount', async () => {
-      renderComponent()
+      tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
+
+      renderComponent('tenantId')
 
       await waitFor(() => {
         expect(serviceStore.fetchServices).toHaveBeenCalledOnce()
         expect(
           serviceStore.fetchTenantServices,
-        ).toHaveBeenCalledExactlyOnceWith(toTenantId('tenantId1'))
+        ).toHaveBeenCalledExactlyOnceWith(toTenantId('tenantId'))
       })
     })
 
     it('does not display services until both fetches settle', async () => {
       let resolveServices!: () => void
-
       serviceStore.fetchServices = vi.fn(
         () =>
           new Promise<void>((resolve) => {
@@ -100,7 +105,7 @@ describe('TenantServiceContainer.vue', () => {
     })
 
     it('shows an error when fetching services fails', async () => {
-      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
+      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -112,20 +117,20 @@ describe('TenantServiceContainer.vue', () => {
     })
 
     it('throws when the tenant cannot be found', async () => {
-      tenantStore.getTenant = vi.fn().mockReturnValue(undefined)
+      tenantStore.tenants = []
       const errorHandler = vi.fn()
 
       render(TenantServiceContainer, {
-        props: { tenantId: toTenantId('tenantId1') },
+        props: { tenantId: toTenantId('tenantId') },
         global: {
-          plugins: [vuetify],
           config: { errorHandler },
+          plugins: [vuetify],
         },
       })
 
       await waitFor(() => {
         expect(errorHandler).toHaveBeenCalledWith(
-          expect.objectContaining({ message: 'Tenant tenantId1 not found' }),
+          expect.objectContaining({ message: 'Tenant tenantId not found' }),
           expect.anything(),
           expect.any(String),
         )
@@ -133,9 +138,7 @@ describe('TenantServiceContainer.vue', () => {
     })
 
     it('shows an error when fetching tenant services fails', async () => {
-      serviceStore.fetchTenantServices = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
+      serviceStore.fetchTenantServices = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -147,27 +150,28 @@ describe('TenantServiceContainer.vue', () => {
     })
 
     it('shows both errors when both fetches fail', async () => {
-      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
-      serviceStore.fetchTenantServices = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
+      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error())
+      serviceStore.fetchTenantServices = vi.fn().mockRejectedValue(new Error())
+      tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
 
-      renderComponent()
+      renderComponent('tenantId')
 
       await waitFor(() => {
-        expect(serviceStore.fetchServices).toHaveBeenCalledOnce()
+        expect(notificationMock.error).toHaveBeenCalledWith(
+          'Failed to load services',
+        )
       })
-
+      expect(notificationMock.error).toHaveBeenCalledWith(
+        'Failed to load tenant services',
+      )
       expect(serviceStore.fetchTenantServices).toHaveBeenCalledExactlyOnceWith(
-        toTenantId('tenantId1'),
+        toTenantId('tenantId'),
       )
     })
 
     it('displays content even when both fetches fail', async () => {
-      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error('fail'))
-      serviceStore.fetchTenantServices = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
+      serviceStore.fetchServices = vi.fn().mockRejectedValue(new Error())
+      serviceStore.fetchTenantServices = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -180,68 +184,91 @@ describe('TenantServiceContainer.vue', () => {
   describe('services', () => {
     it('displays available services', async () => {
       serviceStore.services = [
-        makeService({ displayName: 'Zebra Service' }),
-        makeService({ displayName: 'Apple Service' }),
-        makeService({ displayName: 'Mango Service' }),
+        makeService({ displayName: 'Alpha Service' }),
+        makeService({ displayName: 'Mike Service' }),
+        makeService({ displayName: 'Zulu Service' }),
       ]
 
       renderComponent()
 
-      expect(await screen.findByText('Apple Service')).toBeVisible()
-      expect(screen.getByText('Mango Service')).toBeVisible()
-      expect(screen.getByText('Zebra Service')).toBeVisible()
+      expect(await screen.findByText('Alpha Service')).toBeVisible()
+      expect(screen.getByText('Mike Service')).toBeVisible()
+      expect(screen.getByText('Zulu Service')).toBeVisible()
     })
 
     it('displays tenant services sorted alphabetically', async () => {
       serviceStore.tenantServices = [
-        makeService({ displayName: 'Zebra Service' }),
-        makeService({ displayName: 'Apple Service' }),
+        makeService({ displayName: 'Zulu Service' }),
+        makeService({ displayName: 'Alpha Service' }),
+        makeService({ displayName: 'Mike Service' }),
       ]
 
       renderComponent()
 
-      expect(await screen.findByText('Apple Service')).toBeVisible()
-      expect(screen.getByText('Zebra Service')).toBeVisible()
+      const serviceAlpha = await screen.findByText('Alpha Service')
+      const serviceMike = await screen.findByText('Mike Service')
+      const serviceZulu = screen.getByText('Zulu Service')
+      expect(
+        serviceAlpha.compareDocumentPosition(serviceMike) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+      expect(
+        serviceMike.compareDocumentPosition(serviceZulu) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
     })
   })
 
   describe('adding services', () => {
+    it('does not allow non-owners to add services', async () => {
+      const currentUser = makeUser({
+        roles: [makeRoleServiceUser(), makeRoleUserAdmin()],
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      serviceStore.services = [makeService({ displayName: 'displayName' })]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+
+      renderComponent('tenantId')
+
+      expect(await screen.findByText('displayName')).toBeVisible()
+      expect(
+        screen.queryByRole('button', { name: 'Add' }),
+      ).not.toBeInTheDocument()
+    })
+
     it('adds a service to the tenant when clicked', async () => {
       const user = userEvent.setup()
-      const service = makeService({
-        displayName: 'Test Service',
-        id: toServiceId('serviceId1'),
-      })
-
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      const service = makeService({ id: toServiceId('serviceId') })
       serviceStore.services = [service]
       serviceStore.addServiceToTenant = vi.fn().mockResolvedValue(undefined)
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(await screen.findByRole('button', { name: 'Add' }))
 
       expect(serviceStore.addServiceToTenant).toHaveBeenCalledExactlyOnceWith(
-        toTenantId('tenantId1'),
-        service.id,
+        toTenantId('tenantId'),
+        toServiceId('serviceId'),
       )
     })
 
     it('shows an error when adding a service fails', async () => {
       const user = userEvent.setup()
-
-      serviceStore.services = [
-        makeService({
-          displayName: 'Test Service',
-          id: toServiceId('serviceId1'),
-        }),
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      serviceStore.services = [makeService()]
+      serviceStore.addServiceToTenant = vi.fn().mockRejectedValue(new Error())
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
 
-      serviceStore.addServiceToTenant = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
-
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(await screen.findByRole('button', { name: 'Add' }))
 
       await waitFor(() => {
