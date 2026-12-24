@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiPlus } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 
 import GroupMemberSearch from '@/components/group/GroupMemberSearch.vue'
 import GroupMemberTable from '@/components/group/GroupMemberTable.vue'
@@ -10,17 +10,18 @@ import { type Group } from '@/models/group.model'
 import { GroupMember, type GroupMemberId } from '@/models/groupmember.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
-import { type IdirSearchType, ROLES } from '@/utils/constants'
-import { currentUserHasRole } from '@/utils/permissions'
+import { type IdirSearchType } from '@/utils/constants'
 
 // --- Component Interface -----------------------------------------------------
 
-const { group, loadingSearch, searchResults, tenant } = defineProps<{
-  group: Group
-  loadingSearch: boolean
-  searchResults: User[] | null
-  tenant: Tenant
-}>()
+const { group, isUserAdmin, loadingSearch, searchResults, tenant } =
+  defineProps<{
+    group: Group
+    isUserAdmin: boolean
+    loadingSearch: boolean
+    searchResults: User[] | null
+    tenant: Tenant
+  }>()
 
 const emit = defineEmits<{
   add: [User]
@@ -35,17 +36,6 @@ const emit = defineEmits<{
 const selectedMember = ref<User | null>(null)
 
 const showSearch = ref(false)
-
-// --- Computed Values ---------------------------------------------------------
-
-const isUserAdmin = computed(() => {
-  // A tenant owner, by default, is also a user admin - even if they don't have
-  // the USER_ADMIN role.
-  return (
-    currentUserHasRole(tenant, ROLES.TENANT_OWNER.value) ||
-    currentUserHasRole(tenant, ROLES.USER_ADMIN.value)
-  )
-})
 
 // --- Component Methods -------------------------------------------------------
 
@@ -97,7 +87,7 @@ const toggleSearch = () => {
   />
 
   <ButtonPrimary
-    v-if="isUserAdmin && !showSearch && group?.members?.length > 0"
+    v-if="isUserAdmin && !showSearch && group.members.length > 0"
     :prepend-icon="mdiPlus"
     class="mt-12"
     text="Add member to group"

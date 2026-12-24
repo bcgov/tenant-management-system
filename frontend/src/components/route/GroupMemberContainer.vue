@@ -11,7 +11,8 @@ import { User } from '@/models/user.model'
 import { useGroupStore } from '@/stores/useGroupStore'
 import { useTenantStore } from '@/stores/useTenantStore'
 import { useUserSearchStore } from '@/stores/useUserSearchStore'
-import { type IdirSearchType } from '@/utils/constants'
+import { type IdirSearchType, ROLES } from '@/utils/constants'
+import { currentUserHasRole } from '@/utils/permissions'
 
 // --- Component Interface -----------------------------------------------------
 
@@ -34,8 +35,32 @@ const searchResults = ref<User[] | null>(null)
 
 // --- Computed Values ---------------------------------------------------------
 
-const group = computed(() => groupStore.getGroup(groupId))
-const tenant = computed(() => tenantStore.getTenant(tenantId))
+const group = computed(() => {
+  const group = groupStore.getGroup(groupId)
+  if (!group) {
+    throw new Error(`Group ${groupId} not found`)
+  }
+
+  return group
+})
+
+const isUserAdmin = computed(() => {
+  // A tenant owner, by default, is also a user admin - even if they don't have
+  // the USER_ADMIN role.
+  return (
+    currentUserHasRole(tenant.value, ROLES.TENANT_OWNER.value) ||
+    currentUserHasRole(tenant.value, ROLES.USER_ADMIN.value)
+  )
+})
+
+const tenant = computed(() => {
+  const tenant = tenantStore.getTenant(tenantId)
+  if (!tenant) {
+    throw new Error(`Tenant ${tenantId} not found`)
+  }
+
+  return tenant
+})
 
 // --- Component Methods -------------------------------------------------------
 
@@ -93,10 +118,11 @@ const handleMemberSearch = async (
 <template>
   <v-container class="px-10">
     <GroupMemberManagement
-      :group="group!"
+      :group="group"
+      :is-user-admin="isUserAdmin"
       :loading-search="isLoadingSearch"
       :search-results="searchResults"
-      :tenant="tenant!"
+      :tenant="tenant"
       @add="handleAddMember"
       @cancel="searchResults = null"
       @clear-search="handleClearSearch"
