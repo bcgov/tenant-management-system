@@ -61,7 +61,7 @@ describe('GroupListContainer', () => {
     groupStore = useGroupStore()
     groupStore.groups = []
     groupStore.addGroup = vi.fn()
-    groupStore.addGroupUser = vi.fn()
+    groupStore.addGroupMember = vi.fn()
 
     tenantStore = useTenantStore()
     tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
@@ -212,7 +212,7 @@ describe('GroupListContainer', () => {
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
-      groupStore.addGroupUser = vi.fn()
+      groupStore.addGroupMember = vi.fn()
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Create a group' }))
@@ -238,7 +238,7 @@ describe('GroupListContainer', () => {
           'Group description',
         )
       })
-      expect(groupStore.addGroupUser).not.toHaveBeenCalled()
+      expect(groupStore.addGroupMember).not.toHaveBeenCalled()
       expect(notificationMock.success).not.toHaveBeenCalled()
     })
 
@@ -472,7 +472,7 @@ describe('GroupListContainer', () => {
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       groupStore.addGroup = vi.fn().mockResolvedValue(group)
-      groupStore.addGroupUser = vi.fn().mockResolvedValue(undefined)
+      groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Create a group' }))
@@ -499,7 +499,7 @@ describe('GroupListContainer', () => {
       await user.click(screen.getByRole('button', { name: 'Create group' }))
 
       await waitFor(() => {
-        expect(groupStore.addGroupUser).toHaveBeenCalledWith(
+        expect(groupStore.addGroupMember).toHaveBeenCalledWith(
           'tenantId',
           group.id,
           currentUser,
@@ -516,7 +516,7 @@ describe('GroupListContainer', () => {
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
-      groupStore.addGroupUser = vi
+      groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new DomainError('message', 'userMessage'))
 
@@ -550,7 +550,7 @@ describe('GroupListContainer', () => {
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
-      groupStore.addGroupUser = vi
+      groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new DomainError('message'))
 

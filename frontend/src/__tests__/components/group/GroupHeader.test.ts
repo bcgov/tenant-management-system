@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { reactive } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { makeGroup, makeGroupUser, makeTenant } from '@/__tests__/__factories__'
+import {
+  makeGroup,
+  makeGroupMember,
+  makeTenant,
+} from '@/__tests__/__factories__'
 
 import GroupHeader from '@/components/group/GroupHeader.vue'
 import vuetify from '@/plugins/vuetify'
@@ -181,9 +185,9 @@ describe('GroupHeader', () => {
       expect(await screen.findByText('createdBy')).toBeInTheDocument()
     })
 
-    it('renders member count from groupUsers', async () => {
+    it('renders member count', async () => {
       const group = makeGroup({
-        groupUsers: [makeGroupUser(), makeGroupUser(), makeGroupUser()],
+        members: [makeGroupMember(), makeGroupMember(), makeGroupMember()],
       })
       const user = userEvent.setup()
 

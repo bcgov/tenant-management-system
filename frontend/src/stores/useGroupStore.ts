@@ -2,15 +2,15 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { groupMapper } from '@/mappers/group.mapper'
+import { groupMemberMapper } from '@/mappers/groupmember.mapper'
 import { groupServiceMapper } from '@/mappers/groupservice.mapper'
-import { groupUserMapper } from '@/mappers/groupuser.mapper'
 import {
   Group,
   type GroupDetailFields,
   type GroupId,
 } from '@/models/group.model'
+import { type GroupMemberId } from '@/models/groupmember.model'
 import { GroupService } from '@/models/groupservice.model'
-import { type GroupUserId } from '@/models/groupuser.model'
 import { type TenantId } from '@/models/tenant.model'
 import { User } from '@/models/user.model'
 import { groupService } from '@/services/group.service'
@@ -87,7 +87,7 @@ export const useGroupStore = defineStore('group', () => {
    * @throws If the group is not found in the store.
    * @returns A promise that resolves when the user is added to the group.
    */
-  const addGroupUser = async (
+  const addGroupMember = async (
     tenantId: TenantId,
     groupId: GroupId,
     user: User,
@@ -99,14 +99,14 @@ export const useGroupStore = defineStore('group', () => {
       throw new Error(`Group with ID ${groupId} not found`)
     }
 
-    const groupUserApiData = await groupService.addUserToGroup(
+    const groupMemberApiData = await groupService.addUserToGroup(
       tenantId,
       groupId,
       user,
     )
-    const groupUser = groupUserMapper.fromApiData(groupUserApiData)
+    const member = groupMemberMapper.fromApiData(groupMemberApiData)
 
-    group.groupUsers.push(groupUser)
+    group.members.push(member)
   }
 
   /**
@@ -173,14 +173,14 @@ export const useGroupStore = defineStore('group', () => {
    *
    * @param tenantId - The ID of the tenant.
    * @param groupId - The ID of the group.
-   * @param groupUserId - The ID of the user in the group.
+   * @param groupMemberId - The ID of the group member to remove.
    * @throws {Error} If the group is not found in the store.
-   * @returns A promise that resolves when the user is removed from the group.
+   * @returns A promise that resolves when the group member is removed from the group.
    */
-  const removeGroupUser = async (
+  const removeGroupMember = async (
     tenantId: TenantId,
     groupId: GroupId,
-    groupUserId: GroupUserId,
+    groupMemberId: GroupMemberId,
   ): Promise<void> => {
     // Grab the existing group from the store, to confirm the ID and for use
     // later.
@@ -189,12 +189,12 @@ export const useGroupStore = defineStore('group', () => {
       throw new Error(`Group with ID ${groupId} not found`)
     }
 
-    await groupService.removeUserFromGroup(tenantId, groupId, groupUserId)
+    await groupService.removeMemberFromGroup(tenantId, groupId, groupMemberId)
 
-    // Update group users after removing
-    const userIndex = group.groupUsers.findIndex((gu) => gu.id === groupUserId)
-    if (userIndex !== -1) {
-      group.groupUsers.splice(userIndex, 1)
+    // Update group members after removing
+    const memberIndex = group.members.findIndex((m) => m.id === groupMemberId)
+    if (memberIndex !== -1) {
+      group.members.splice(memberIndex, 1)
     }
   }
 
@@ -229,7 +229,7 @@ export const useGroupStore = defineStore('group', () => {
 
     // Data returned from updateGroup does not include groupUsers, so be sure
     // not to lose them.
-    updatedGroup.groupUsers = group.groupUsers
+    updatedGroup.members = group.members
 
     return upsertGroup(updatedGroup)
   }
@@ -260,12 +260,12 @@ export const useGroupStore = defineStore('group', () => {
     groupServices,
 
     addGroup,
-    addGroupUser,
+    addGroupMember,
     fetchGroup,
     fetchGroups,
     fetchGroupServices,
     getGroup,
-    removeGroupUser,
+    removeGroupMember,
     updateGroupDetails,
     updateGroupServiceRoles,
   }

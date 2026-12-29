@@ -6,11 +6,11 @@ import {
   type GroupListApiEnvelope,
 } from '@/mappers/group.mapper'
 import {
-  type GroupUserApiData,
-  type GroupUserApiEnvelope,
-} from '@/mappers/groupuser.mapper'
+  type GroupMemberApiData,
+  type GroupMemberApiEnvelope,
+} from '@/mappers/groupmember.mapper'
 import { type GroupId } from '@/models/group.model'
-import { type GroupUserId } from '@/models/groupuser.model'
+import { type GroupMemberId } from '@/models/groupmember.model'
 import { type TenantId } from '@/models/tenant.model'
 import { User } from '@/models/user.model'
 import { authenticatedFetch } from '@/services/api'
@@ -35,7 +35,7 @@ export const groupService = {
     tenantId: TenantId,
     groupId: GroupId,
     user: User,
-  ): Promise<GroupUserApiData> {
+  ): Promise<GroupMemberApiData> {
     try {
       const requestBody = {
         user: {
@@ -55,7 +55,7 @@ export const groupService = {
         },
       }
 
-      const response = await api.post<GroupUserApiEnvelope>(
+      const response = await api.post<GroupMemberApiEnvelope>(
         `/tenants/${tenantId}/groups/${groupId}/users`,
         requestBody,
       )
@@ -176,20 +176,20 @@ export const groupService = {
    *
    * @param tenantId - The ID of the tenant.
    * @param groupId - The ID of the group to remove the user from.
-   * @param groupUserId - The ID of the group user to remove.
+   * @param groupMemberId - The ID of the group member to remove.
    * @throws Will throw an error if the API request fails.
    */
-  async removeUserFromGroup(
+  async removeMemberFromGroup(
     tenantId: TenantId,
     groupId: GroupId,
-    groupUserId: GroupUserId,
+    groupMemberId: GroupMemberId,
   ): Promise<void> {
     try {
       await api.delete(
-        `/tenants/${tenantId}/groups/${groupId}/users/${groupUserId}`,
+        `/tenants/${tenantId}/groups/${groupId}/users/${groupMemberId}`,
       )
     } catch (error: unknown) {
-      logApiError('Error removing user from group', error)
+      logApiError('Error removing member from group', error)
 
       throw error
     }

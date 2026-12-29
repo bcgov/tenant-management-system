@@ -155,10 +155,7 @@ export class TenantRequestService {
 
   public async getTenantRequests(req: Request) {
     const status = req.query.status as
-      | 'NEW'
-      | 'APPROVED'
-      | 'REJECTED'
-      | undefined
+      'NEW' | 'APPROVED' | 'REJECTED' | undefined
     const input: GetTenantRequestsInputDto = { status }
     const tenantRequests =
       await tenantRequestRepository.getTenantRequests(input)

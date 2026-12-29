@@ -2,12 +2,12 @@
 import { mdiPlus } from '@mdi/js'
 import { computed, ref } from 'vue'
 
+import GroupMemberSearch from '@/components/group/GroupMemberSearch.vue'
 import GroupMemberTable from '@/components/group/GroupMemberTable.vue'
-import UserSearch from '@/components/group/UserSearch.vue'
 import ButtonPrimary from '@/components/ui/ButtonPrimary.vue'
 import ButtonSecondary from '@/components/ui/ButtonSecondary.vue'
 import { type Group } from '@/models/group.model'
-import { GroupUser, type GroupUserId } from '@/models/groupuser.model'
+import { GroupMember, type GroupMemberId } from '@/models/groupmember.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
 import { type IdirSearchType, ROLES } from '@/utils/constants'
@@ -26,7 +26,7 @@ const emit = defineEmits<{
   add: [User]
   cancel: []
   'clear-search': []
-  delete: [groupUserId: GroupUserId]
+  delete: [groupMemberId: GroupMemberId]
   search: [idirSearchType: IdirSearchType, searchText: string]
 }>()
 
@@ -69,12 +69,12 @@ const handleClearSearch = () => {
   emit('clear-search')
 }
 
-const handleMemberSelected = (user: User | null) => {
-  selectedMember.value = user
+const handleMemberSelected = (member: User | null) => {
+  selectedMember.value = member
 }
 
-const handleRemoveMember = (groupUser: GroupUser) => {
-  emit('delete', groupUser.id)
+const handleRemoveMember = (member: GroupMember) => {
+  emit('delete', member.id)
 }
 
 const handleSearch = (searchType: IdirSearchType, searchText: string) => {
@@ -90,14 +90,14 @@ const toggleSearch = () => {
   <h1>Group members</h1>
 
   <GroupMemberTable
-    :group-members="group.groupUsers"
     :is-user-admin="isUserAdmin"
+    :members="group.members"
     @add-member="toggleSearch"
     @remove-member="handleRemoveMember"
   />
 
   <ButtonPrimary
-    v-if="isUserAdmin && !showSearch && group?.groupUsers?.length > 0"
+    v-if="isUserAdmin && !showSearch && group?.members?.length > 0"
     :prepend-icon="mdiPlus"
     class="mt-12"
     text="Add member to group"
@@ -119,8 +119,8 @@ const toggleSearch = () => {
         1. Search for a member based on the selection criteria below:
       </p>
 
-      <UserSearch
-        :current-members="group.groupUsers"
+      <GroupMemberSearch
+        :current-members="group.members"
         :loading="loadingSearch"
         :search-results="searchResults"
         :tenant="tenant"

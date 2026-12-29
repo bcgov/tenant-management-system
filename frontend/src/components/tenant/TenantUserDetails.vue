@@ -133,17 +133,15 @@ const sortedGroupServiceRoles = (groupServiceRoles: GroupServiceRole[]) => {
         </thead>
         <tbody>
           <tr
-            v-for="groupService in sortedGroupServices(
-              group.groupServices as any,
-            )"
-            :key="groupService.id"
+            v-for="service in sortedGroupServices(group.services as any)"
+            :key="service.id"
           >
-            <td>{{ groupService.displayName }}</td>
+            <td>{{ service.displayName }}</td>
             <td>
               <div class="d-flex flex-wrap ga-2">
                 <v-chip
                   v-for="groupServiceRole in sortedGroupServiceRoles(
-                    groupService.roles,
+                    service.roles,
                   )"
                   :key="groupServiceRole.id"
                   color="primary"

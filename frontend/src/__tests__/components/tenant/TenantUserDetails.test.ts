@@ -200,7 +200,7 @@ describe('TenantUserDetails', () => {
         user: makeUserIdir({
           groups: [
             makeGroup({
-              groupServices: [
+              services: [
                 makeGroupService({
                   displayName: 'Service B',
                   roles: [

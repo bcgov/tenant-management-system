@@ -1,5 +1,5 @@
+import { GroupMember } from '@/models/groupmember.model'
 import { GroupService } from '@/models/groupservice.model'
-import { GroupUser } from '@/models/groupuser.model'
 
 export type GroupId = string & { readonly __brand: 'GroupId' }
 export const toGroupId = (id: string): GroupId => id as GroupId
@@ -17,10 +17,10 @@ export type GroupConfig = {
   createdBy: string
   createdDate: string
   description: string
-  groupServices: GroupService[]
-  groupUsers: GroupUser[]
   id: GroupId
+  members: GroupMember[]
   name: string
+  services: GroupService[]
 }
 
 /**
@@ -45,14 +45,9 @@ export class Group {
   description: string
 
   /**
-   * The array of group services associated with this group.
+   * The array of group members associated with this group.
    */
-  groupServices: GroupService[]
-
-  /**
-   * The array of group users associated with this group.
-   */
-  groupUsers: GroupUser[]
+  members: GroupMember[]
 
   /**
    * The unique identifier for the group.
@@ -65,6 +60,11 @@ export class Group {
   name: string
 
   /**
+   * The array of group services associated with this group.
+   */
+  services: GroupService[]
+
+  /**
    * Creates a new Group instance.
    *
    * @param config - The configuration properties for the group.
@@ -74,9 +74,9 @@ export class Group {
     this.createdBy = config.createdBy
     this.createdDate = config.createdDate
     this.description = config.description
-    this.groupServices = config.groupServices
-    this.groupUsers = config.groupUsers
     this.id = config.id
+    this.members = config.members
     this.name = config.name
+    this.services = config.services
   }
 }

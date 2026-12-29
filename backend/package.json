@@ -19,7 +19,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "jest": "^30.5.2",
     "pg": "^8.14.0",
-    "prettier": "^3.8.1",
+    "prettier": "^3.10.3",
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",

@@ -9,7 +9,7 @@ import { computed, ref } from 'vue'
 
 import ButtonPrimary from '@/components/ui/ButtonPrimary.vue'
 import SimpleDialog from '@/components/ui/SimpleDialog.vue'
-import { type GroupUser } from '@/models/groupuser.model'
+import { type GroupMember } from '@/models/groupmember.model'
 import { identityProviderToDisplay } from '@/utils/identityProvider'
 
 // --- Types & Interfaces ------------------------------------------------------
@@ -23,19 +23,19 @@ type TableHeaderItem = {
 
 // --- Component Interface -----------------------------------------------------
 
-const { isUserAdmin, groupMembers } = defineProps<{
+const { isUserAdmin, members } = defineProps<{
   isUserAdmin: boolean
-  groupMembers: GroupUser[]
+  members: GroupMember[]
 }>()
 
 const emit = defineEmits<{
   'add-member': []
-  'remove-member': [groupUser: GroupUser]
+  'remove-member': [member: GroupMember]
 }>()
 
 // --- Component State ---------------------------------------------------------
 
-const groupMemberToRemove = ref<GroupUser | null>(null)
+const groupMemberToRemove = ref<GroupMember | null>(null)
 
 const memberFilter = ref('')
 
@@ -101,14 +101,14 @@ const handleRemoveDialogAction = (action: string) => {
   showRemoveDialog.value = false
 }
 
-const handleRemoveMemberButton = (groupMember: GroupUser) => {
+const handleRemoveMemberButton = (groupMember: GroupMember) => {
   groupMemberToRemove.value = groupMember
   showRemoveDialog.value = true
 }
 </script>
 
 <template>
-  <v-row v-if="groupMembers.length > 0" class="mb-6">
+  <v-row v-if="members.length > 0" class="mb-6">
     <v-col cols="12" sm="4">
       <v-text-field
         ref="memberFilterField"
@@ -137,8 +137,8 @@ const handleRemoveMemberButton = (groupMember: GroupUser) => {
   <v-data-table
     :header-props="{ class: 'bg-surface-light font-weight-bold' }"
     :headers="headers"
-    :hide-default-footer="groupMembers.length === 0"
-    :items="groupMembers"
+    :hide-default-footer="members.length === 0"
+    :items="members"
     :search="memberFilter"
     :sort-by="[{ key: 'user.ssoUser.firstName' }]"
     item-value="id"

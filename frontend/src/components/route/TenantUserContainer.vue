@@ -89,7 +89,7 @@ const handleAddUser = async (user: User, groups: Group[]) => {
   try {
     const apiCalls: Promise<unknown>[] = []
     for (const group of groups) {
-      apiCalls.push(groupStore.addGroupUser(tenantId, group.id, user))
+      apiCalls.push(groupStore.addGroupMember(tenantId, group.id, user))
     }
 
     await Promise.all(apiCalls)

@@ -73,7 +73,7 @@ watch(
 
 // --- Computed Values ---------------------------------------------------------
 
-const groupMembersCount = computed(() => group.groupUsers.length)
+const membersCount = computed(() => group.members.length)
 
 // --- Component Methods -------------------------------------------------------
 
@@ -148,7 +148,7 @@ function dialogOpen() {
       <v-col cols="12" md="3">
         <StatBlock
           :icon="mdiAccountMultipleOutline"
-          :value="groupMembersCount"
+          :value="membersCount"
           label="Members"
         />
       </v-col>

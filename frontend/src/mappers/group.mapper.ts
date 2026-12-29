@@ -1,11 +1,11 @@
 import {
+  type GroupMemberApiData,
+  groupMemberMapper,
+} from '@/mappers/groupmember.mapper'
+import {
   type GroupServiceApiData,
   groupServiceMapper,
 } from '@/mappers/groupservice.mapper'
-import {
-  type GroupUserApiData,
-  groupUserMapper,
-} from '@/mappers/groupuser.mapper'
 import { Group, type GroupId } from '@/models/group.model'
 import { type ApiEnvelope } from '@/services/api'
 
@@ -49,14 +49,14 @@ export type GroupApiData = {
   name: string
 
   /**
-   * The array of group users associated with this group, may be undefined.
+   * The array of group services associated with this group, may be undefined.
    */
   sharedServices?: GroupServiceApiData[]
 
   /**
-   * The array of group users associated with this group, may be undefined.
+   * The array of group members associated with this group, may be undefined.
    */
-  users?: GroupUserApiData[]
+  users?: GroupMemberApiData[]
 }
 
 export const groupMapper = {
@@ -73,21 +73,21 @@ export const groupMapper = {
    * @returns A new Group instance.
    */
   fromApiData: (apiData: GroupApiData): Group => {
-    const groupServices = Array.isArray(apiData.sharedServices)
+    const services = Array.isArray(apiData.sharedServices)
       ? apiData.sharedServices.map(groupServiceMapper.fromApiData)
       : []
-    const groupUsers = Array.isArray(apiData.users)
-      ? apiData.users.map(groupUserMapper.fromApiData)
+    const members = Array.isArray(apiData.users)
+      ? apiData.users.map(groupMemberMapper.fromApiData)
       : []
 
     return new Group({
       createdBy: apiData.createdByDisplayName || apiData.createdBy,
       createdDate: apiData.createdDateTime,
       description: apiData.description,
-      groupServices,
-      groupUsers,
       id: apiData.id,
+      members,
       name: apiData.name,
+      services,
     })
   },
 }
