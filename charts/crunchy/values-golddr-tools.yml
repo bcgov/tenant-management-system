@@ -16,6 +16,8 @@ crunchy: # enable it for TEST and PROD, for PR based pipelines simply use single
   # follow https://access.crunchydata.com/documentation/postgres-operator/5.2.0/tutorial/disaster-recovery/
   # Clone From Backups Stored in S3 / GCS / Azure Blob Storage
   clone:
+    postgresCluster:
+      enabled: false
     enabled: false
     s3:
       enabled: false
