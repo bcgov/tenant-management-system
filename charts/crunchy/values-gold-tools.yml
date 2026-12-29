@@ -18,10 +18,15 @@ crunchy: # enable it for TEST and PROD, for PR based pipelines simply use single
   # Clone From Backups Stored in S3 / GCS / Azure Blob Storage
   clone:
     enabled: true
+    postgresCluster:
+      enabled: true
+      clusterName: cstar-db-crunchy
+      clusterNamespace: a35c6f-dev
+      repoName: repo2
     s3:
       enabled: false
     pvc:
-      clusterName: cstar-db-crunchy
+      enabled: false
     bucket:  # DO NOT UPLOAD TO GITHUB. This is the s3 bucket where you are cloning from
     endpoint:  # DO NOT UPLOAD TO GITHUB. This is the endpoint where you are cloning from
     s3SecretName:  # This is the name of the secret that contains the s3 credentials of the s3 bucket where you are cloning from
