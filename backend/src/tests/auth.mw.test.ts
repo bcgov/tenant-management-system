@@ -3,6 +3,7 @@ import express from 'express'
 import { checkJwt, jwtErrorHandler } from '../common/auth.mw'
 import logger from '../common/logger'
 import * as metrics from '../common/metrics'
+import { getSigningKeys } from '../common/signing-keys'
 import { UnauthorizedError } from '../errors/UnauthorizedError'
 import { config } from '../services/config.service'
 import { sharedServiceRepository } from '../repositories/shared-service.repository'
@@ -834,6 +835,13 @@ describe('how the token check is set up', () => {
     expect(mockJwtOptions.audience).toBeUndefined()
     expect(mockJwtOptions.issuer).toBe(config.oidc.issuer)
     expect(mockJwtOptions.algorithms).toEqual(['RS256'])
+  })
+
+  it('uses the shared signing keys', () => {
+    createApp('/tenants')
+
+    expect(mockJwksOptions.jwksUri).toBe(config.oidc.jwksUri)
+    expect(mockJwksOptions.fetcher).toBe(getSigningKeys)
   })
 
   describe('pulling the token out of the request', () => {
