@@ -105,6 +105,8 @@ export class TenantRepository {
       const tenantUserRole: TenantUserRole = new TenantUserRole()
       tenantUserRole.role = role
       tenantUserRole.tenantUser = savedTenant.users[0]
+      tenantUserRole.createdBy = input.updatedBy
+      tenantUserRole.updatedBy = input.updatedBy
       tenantUserRoles.push(tenantUserRole)
     }
     await manager.save(tenantUserRoles)
@@ -239,6 +241,7 @@ export class TenantRepository {
           tenantId,
           restoredTenantUser.id,
           await this.getRoleIdsToAssign(user.idpType, input.roles, manager),
+          updatedBy,
           manager,
         )
 
@@ -291,6 +294,7 @@ export class TenantRepository {
         tenantId,
         savedTenantUser.id,
         await this.getRoleIdsToAssign(user.idpType, input.roles, manager),
+        updatedBy,
         manager,
       )
 
@@ -377,6 +381,7 @@ export class TenantRepository {
     tenantId: string,
     tenantUserId: string,
     roleIds: string[],
+    updatedBy: string,
     manager: EntityManager,
   ) {
     const tenantUser = await manager.findOne(TenantUser, {
@@ -423,7 +428,7 @@ export class TenantRepository {
         )
         if (softDeletedAssignment) {
           softDeletedAssignment.isDeleted = false
-          softDeletedAssignment.updatedBy = 'system'
+          softDeletedAssignment.updatedBy = updatedBy
           softDeletedAssignment.updatedDateTime = new Date()
           rolesToRestore.push(softDeletedAssignment)
         } else if (!existingRoleIds.includes(roleId)) {
@@ -453,6 +458,8 @@ export class TenantRepository {
         const tenantUserRole: TenantUserRole = new TenantUserRole()
         tenantUserRole.tenantUser = tenantUser
         tenantUserRole.role = role
+        tenantUserRole.createdBy = updatedBy
+        tenantUserRole.updatedBy = updatedBy
         return tenantUserRole
       })
 
@@ -475,6 +482,7 @@ export class TenantRepository {
       input.tenantId,
       input.tenantUserId,
       input.roleIds,
+      input.updatedBy,
       manager,
     )
   }
@@ -1121,6 +1129,7 @@ export class TenantRepository {
               tenantId,
               existingTenantUser.id,
               [serviceUserRole[0].id],
+              updatedBy,
               manager,
             )
           }
@@ -1159,6 +1168,7 @@ export class TenantRepository {
         tenantId,
         savedTenantUser.id,
         [serviceUserRole[0].id],
+        updatedBy,
         manager,
       )
 

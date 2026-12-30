@@ -124,6 +124,7 @@ export class TenantRequestRepository {
           email: tenantRequest.requestedBy.email,
           idpType: tenantRequest.requestedBy.idpType as IdpType,
         },
+        updatedBy: input.updatedBy,
       }
       const savedTenant = (await tenantRepository.saveTenant(
         tenantRequestBody,

@@ -15,6 +15,7 @@ export interface CreateTenantInputDto {
     email?: string
     idpType: IdpType
   }
+  updatedBy: string
 }
 
 export interface CreateTenantRequestInputDto {
@@ -229,6 +230,7 @@ export interface AssignUserRolesInputDto {
   tenantId: string
   tenantUserId: string
   roleIds: string[]
+  updatedBy: string
 }
 
 export interface CreateTenantRolesInputDto {

@@ -65,6 +65,7 @@ describe('TenantService', () => {
         description: 'desc',
         user: { ssoUserId: 'sso-1' },
       },
+      decodedJwt: { idir_user_guid: 'admin-1' },
     })
 
     it('threads the transaction manager and maps the result', async () => {
@@ -86,6 +87,7 @@ describe('TenantService', () => {
         expect.objectContaining({
           name: 'Roads',
           ministryName: 'Ministry of Roads',
+          updatedBy: 'admin-1',
         }),
         FAKE_TX,
       )
@@ -311,12 +313,17 @@ describe('TenantService', () => {
         asRequest({
           params: { tenantId: 'tenant-1', tenantUserId: 'tu-1' },
           body: { roles: ['role-1'] },
+          decodedJwt: { idir_user_guid: 'admin-1' },
         }),
       )
 
       expect(mockTransaction).toHaveBeenCalledTimes(1)
       expect(mockRepository.assignUserRolesForUser).toHaveBeenCalledWith(
-        expect.objectContaining({ tenantId: 'tenant-1', tenantUserId: 'tu-1' }),
+        expect.objectContaining({
+          tenantId: 'tenant-1',
+          tenantUserId: 'tu-1',
+          updatedBy: 'admin-1',
+        }),
         FAKE_TX,
       )
       expect(result.data.roles).toEqual([
