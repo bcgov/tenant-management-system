@@ -85,6 +85,23 @@ describe('GroupMemberContainer', () => {
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
+  it('throws when the group cannot be found', () => {
+    groupStore.groups = []
+
+    expect(() => renderComponent({ groupId: 'groupId' })).toThrow(
+      'Group groupId not found',
+    )
+  })
+
+  it('throws when the tenant cannot be found', () => {
+    groupStore.groups = [makeGroup({ id: toGroupId('groupId') })]
+    tenantStore.tenants = []
+
+    expect(() =>
+      renderComponent({ groupId: 'groupId', tenantId: 'tenantId' }),
+    ).toThrow('Tenant tenantId not found')
+  })
+
   it('renders the resolved group members', () => {
     const member = makeUser({
       ssoUser: makeSsoUser({

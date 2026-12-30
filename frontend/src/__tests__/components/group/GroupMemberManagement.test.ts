@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/vue'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   makeGroup,
@@ -13,11 +13,6 @@ import { toGroupMemberId } from '@/models/groupmember.model'
 import { type Tenant } from '@/models/tenant.model'
 import { type User } from '@/models/user.model'
 import vuetify from '@/plugins/vuetify'
-import { currentUserHasRole } from '@/utils/permissions'
-
-vi.mock('@/utils/permissions', () => ({
-  currentUserHasRole: vi.fn(),
-}))
 
 const groupMemberSearchStub = {
   emits: ['clear-search', 'search', 'select'],
@@ -48,6 +43,7 @@ const groupMemberTableStub = {
 
 function renderComponent(props: {
   group: Group
+  isUserAdmin: boolean
   loadingSearch?: boolean
   searchResults?: User[] | null
   tenant: Tenant
@@ -68,17 +64,13 @@ function renderComponent(props: {
   })
 }
 
-beforeEach(() => {
-  vi.clearAllMocks()
-})
-
 describe('GroupMemberManagement', () => {
   describe('Member table', () => {
     it('remove-member event is forwarded', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
       const member = makeGroupMember({ id: toGroupMemberId('groupMemberId') })
       const { emitted } = renderComponent({
         group: makeGroup({ members: [member] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -91,9 +83,11 @@ describe('GroupMemberManagement', () => {
     })
 
     it('add-member event opens search', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
-      renderComponent({ group: makeGroup(), tenant: makeTenant() })
+      renderComponent({
+        group: makeGroup(),
+        isUserAdmin: true,
+        tenant: makeTenant(),
+      })
 
       expect(
         screen.queryByRole('button', { name: 'stub-search' }),
@@ -111,10 +105,9 @@ describe('GroupMemberManagement', () => {
 
   describe('Add member button', () => {
     it('is hidden for non-admins', () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(false)
-
       renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: false,
         tenant: makeTenant(),
       })
 
@@ -124,10 +117,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('is hidden for admins when the group has no members', () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       renderComponent({
         group: makeGroup({ members: [] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -137,10 +129,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('is shown for admins when the group has members', () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -150,10 +141,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('is hidden for admins once search is open', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -169,10 +159,9 @@ describe('GroupMemberManagement', () => {
 
   describe('Add member flow', () => {
     it('disables Add Member until a user is selected', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -188,10 +177,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('does not emit add or close the search flow when no user is selected', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       const { emitted } = renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -207,10 +195,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('emits add with the selected user and closes the search flow', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       const { emitted } = renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -229,10 +216,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('emits cancel and closes the search flow when cancelled', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       const { emitted } = renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -250,10 +236,9 @@ describe('GroupMemberManagement', () => {
 
   describe('search forwarding', () => {
     it('forwards a search event', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       const { emitted } = renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
@@ -267,10 +252,9 @@ describe('GroupMemberManagement', () => {
     })
 
     it('forwards a clear-search event', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(true)
-
       const { emitted } = renderComponent({
         group: makeGroup({ members: [makeGroupMember()] }),
+        isUserAdmin: true,
         tenant: makeTenant(),
       })
 
