@@ -1,5 +1,6 @@
 import { Response } from 'express'
 import logger from './logger'
+import { TMSConstants } from './tms.constants'
 import { BadRequestError } from '../errors/BadRequestError'
 import { ConflictError } from '../errors/ConflictError'
 import { ForbiddenError } from '../errors/ForbiddenError'
@@ -104,6 +105,17 @@ export function handleControllerError(
       error.code,
     )
   } else {
-    errorHandler.generalError(res, context, msg, 500, 'Internal Server Error')
+    logger.error(context, {
+      message: msg,
+      httpResponseCode: 500,
+      errorMessage: 'Internal Server Error',
+    })
+    sendErrorResponse(
+      res,
+      context,
+      TMSConstants.UNEXPECTED_ERROR,
+      500,
+      'Internal Server Error',
+    )
   }
 }

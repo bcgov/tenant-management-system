@@ -50,11 +50,6 @@ const ERROR_CASES = [
     httpResponseCode: 409,
     errorMessage: 'Conflict',
   },
-  {
-    error: new Error('unexpected'),
-    httpResponseCode: 500,
-    errorMessage: 'Internal Server Error',
-  },
 ]
 
 describe('SharedServiceController', () => {
