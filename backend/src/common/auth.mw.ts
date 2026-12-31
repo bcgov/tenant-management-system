@@ -11,6 +11,7 @@ import { sharedServiceRepository } from '../repositories/shared-service.reposito
 import { SharedService } from '../entities/SharedService'
 import { getSecurityCaller } from './request-caller'
 import { countRefusedRequest } from './metrics'
+import { getSigningKeys } from './signing-keys'
 
 const sendUnauthorized = (res: Response, message: string) => {
   return sendErrorResponse(res, 'Unauthorized', message, 401, 'Unauthorized')
@@ -221,6 +222,7 @@ const createJwtMiddleware = () => {
     secret: jwksRsa.expressJwtSecret({
       cache: true,
       jwksUri: config.oidc.jwksUri,
+      fetcher: getSigningKeys,
       handleSigningKeyError: (err, cb) => {
         logger.error('JWT signing key lookup failed', {
           reason: 'jwks_error',

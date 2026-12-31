@@ -41,6 +41,8 @@ export class TMSConstants {
   public static readonly SERVICE_ACCOUNT_ONLY =
     'Only service accounts can use this request. To see the members of a group as a signed-in user, get the group with expand=groupUsers.'
   public static readonly OPS_ADMIN_OVERRIDE = 'Ops admin override'
+  public static readonly UNEXPECTED_ERROR =
+    'Something went wrong in CSTAR. Try again in a few minutes. If it keeps happening, contact the CSTAR team.'
   public static readonly ROUTE_NOT_FOUND =
     'This route does not exist. Check the request method and path.'
   public static readonly REQUEST_BODY_NOT_JSON =

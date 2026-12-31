@@ -120,6 +120,7 @@ describe('TenantRepository', () => {
         email: 'john@gov.bc.ca',
         idpType: 'idir' as const,
       },
+      updatedBy: 'admin-1',
     }
 
     it('creates a new tenant with default roles', async () => {
@@ -154,6 +155,8 @@ describe('TenantRepository', () => {
         expect.arrayContaining([
           expect.objectContaining({
             role: { id: 'role-1', name: 'TENANT_OWNER' },
+            createdBy: 'admin-1',
+            updatedBy: 'admin-1',
           }),
         ]),
       )
@@ -285,7 +288,9 @@ describe('TenantRepository', () => {
       const result = await repo.addTenantUsers(input, asManager(manager))
 
       expect(result.tenantUserId).toBeDefined()
-      expect(result.roleAssignments.length).toBe(1)
+      expect(result.roleAssignments).toEqual([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
     })
 
     it('restores a soft-deleted tenant user without their earlier roles and groups', async () => {
@@ -316,6 +321,9 @@ describe('TenantRepository', () => {
         'tenantUser.id = :tenantUserId',
         { tenantUserId: 'tu-1' },
       )
+      expect(result.roleAssignments).toEqual([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
     })
 
     it('throws ConflictError when the user is already an active member', async () => {
@@ -388,6 +396,7 @@ describe('TenantRepository', () => {
           'tenant-1',
           'tu-1',
           ['role-1'],
+          'admin-1',
           asManager(manager),
         ),
       ).rejects.toThrow(NotFoundError)
@@ -401,6 +410,7 @@ describe('TenantRepository', () => {
           'tenant-1',
           'tu-from-another-tenant',
           ['role-1'],
+          'admin-1',
           asManager(manager),
         ),
       ).rejects.toThrow(NotFoundError)
@@ -431,10 +441,13 @@ describe('TenantRepository', () => {
         'tenant-1',
         'tu-1',
         ['role-1'],
+        'admin-1',
         asManager(manager),
       )
 
-      expect(result.length).toBe(1)
+      expect(result).toEqual([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
     })
 
     it('restores a soft-deleted role assignment', async () => {
@@ -446,7 +459,14 @@ describe('TenantRepository', () => {
         .mockReturnValueOnce(createQueryBuilder({ getOne: null }))
         .mockReturnValueOnce(
           createQueryBuilder({
-            getMany: [{ id: 'tur-1', role: { id: 'role-1' }, isDeleted: true }],
+            getMany: [
+              {
+                id: 'tur-1',
+                role: { id: 'role-1' },
+                isDeleted: true,
+                createdBy: 'admin-0',
+              },
+            ],
           }),
         )
 
@@ -454,10 +474,17 @@ describe('TenantRepository', () => {
         'tenant-1',
         'tu-1',
         ['role-1'],
+        'admin-1',
         asManager(manager),
       )
 
-      expect(result[0].isDeleted).toBe(false)
+      expect(result[0]).toEqual(
+        expect.objectContaining({
+          isDeleted: false,
+          createdBy: 'admin-0',
+          updatedBy: 'admin-1',
+        }),
+      )
     })
 
     it('filters out non-service-user roles for bceid users', async () => {
@@ -477,6 +504,7 @@ describe('TenantRepository', () => {
           'tenant-1',
           'tu-1',
           ['tenant-owner-role'],
+          'admin-1',
           asManager(manager),
         ),
       ).rejects.toThrow(ConflictError)
@@ -500,6 +528,7 @@ describe('TenantRepository', () => {
           'tenant-1',
           'tu-1',
           ['role-1'],
+          'admin-1',
           asManager(manager),
         ),
       ).rejects.toThrow(ConflictError)
@@ -520,6 +549,7 @@ describe('TenantRepository', () => {
           'tenant-1',
           'tu-1',
           ['role-1'],
+          'admin-1',
           asManager(manager),
         ),
       ).rejects.toThrow(NotFoundError)
@@ -540,11 +570,18 @@ describe('TenantRepository', () => {
         )
 
       const result = await repo.assignUserRolesForUser(
-        { tenantId: 'tenant-1', tenantUserId: 'tu-1', roleIds: ['role-1'] },
+        {
+          tenantId: 'tenant-1',
+          tenantUserId: 'tu-1',
+          roleIds: ['role-1'],
+          updatedBy: 'admin-1',
+        },
         asManager(manager),
       )
 
-      expect(result.length).toBe(1)
+      expect(result).toEqual([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
     })
   })
 
@@ -1180,6 +1217,9 @@ describe('TenantRepository', () => {
       )
 
       expect(result).toBeDefined()
+      expect(manager.save).toHaveBeenLastCalledWith([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
     })
 
     it('restores a soft-deleted membership without earlier access and re-assigns the SERVICE_USER role', async () => {
@@ -1214,6 +1254,9 @@ describe('TenantRepository', () => {
       )
 
       expect(result).toBeDefined()
+      expect(manager.save).toHaveBeenLastCalledWith([
+        expect.objectContaining({ createdBy: 'admin-1', updatedBy: 'admin-1' }),
+      ])
       expect(clearRoles.update).toHaveBeenCalledWith(TenantUserRole)
       expect(clearGroups.update).toHaveBeenCalledWith(GroupUser)
       expect(clearGroups.set).toHaveBeenCalledWith({

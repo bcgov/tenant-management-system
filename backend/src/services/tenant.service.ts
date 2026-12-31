@@ -43,6 +43,7 @@ export class TenantService {
       ministryName: req.body.ministryName,
       description: req.body.description,
       user: req.body.user,
+      updatedBy: req.decodedJwt?.idir_user_guid || 'system',
     }
 
     let savedTenant: Tenant | undefined
@@ -221,6 +222,7 @@ export class TenantService {
       tenantId,
       tenantUserId,
       roleIds: roles,
+      updatedBy: req.decodedJwt?.idir_user_guid || 'system',
     }
 
     let data:

@@ -218,7 +218,10 @@ describe('TenantRequestRepository', () => {
       )
 
       expect(mockTenantRepository.saveTenant).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'Roads Initiative' }),
+        expect.objectContaining({
+          name: 'Roads Initiative',
+          updatedBy: approveInput.updatedBy,
+        }),
         manager,
       )
       expect(result.tenant).toEqual(

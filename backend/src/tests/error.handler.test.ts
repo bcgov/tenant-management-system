@@ -1,5 +1,7 @@
 import { Response } from 'express'
 import { handleControllerError } from '../common/error.handler'
+import logger from '../common/logger'
+import { TMSConstants } from '../common/tms.constants'
 import { ForbiddenError } from '../errors/ForbiddenError'
 
 jest.mock('../common/logger')
@@ -50,5 +52,27 @@ describe('handleControllerError', () => {
       httpResponseCode: 403,
       errorMessage: 'Forbidden',
     })
+  })
+
+  it('hides the internal message of an unexpected error but keeps it in the logs', () => {
+    const res = createMockResponse()
+
+    handleControllerError(
+      res,
+      new Error('database down'),
+      'Error occurred getting a tenant',
+    )
+
+    expect(res.json).toHaveBeenCalledWith({
+      name: 'Error occurred getting a tenant',
+      message: TMSConstants.UNEXPECTED_ERROR,
+      httpResponseCode: 500,
+      errorMessage: 'Internal Server Error',
+    })
+    expect(res.status).toHaveBeenCalledWith(500)
+    expect(logger.error).toHaveBeenCalledWith(
+      'Error occurred getting a tenant',
+      expect.objectContaining({ message: 'database down' }),
+    )
   })
 })
