@@ -29,7 +29,7 @@
     "cors": "^2.8.5",
     "express": "^5.2.1",
     "express-jwt": "^8.5.1",
-    "joi": "^17.6.0",
+    "joi": "^18.3.2",
     "js-yaml": "^5.0.0",
     "jsonwebtoken": "^9.0.3",
     "jwks-rsa": "^4.0.0",
