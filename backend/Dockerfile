@@ -20,7 +20,7 @@ FROM node:26.15.1-alpine3.25
 WORKDIR /app/tms-api
 
 COPY package*.json ./
-RUN npm ci --ignore-scripts --omit=dev
+RUN npm ci --ignore-scripts --omit=dev --omit=optional
 
 COPY --from=build /app/tms-api/dist ./dist
 

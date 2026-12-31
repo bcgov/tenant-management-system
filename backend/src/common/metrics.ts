@@ -1,5 +1,5 @@
 import express, { NextFunction, Request, Response } from 'express'
-import { Counter, Registry } from 'prom-client'
+import { Counter, Registry } from '@prometheus-io/client'
 import { getRequestCaller, isHealthCheck } from './request-caller'
 
 const metricsRegistry = new Registry()
