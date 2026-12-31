@@ -1,7 +1,8 @@
 import express, { Request, Response } from 'express'
 import request from 'supertest'
 import Joi from 'joi'
-import { validate, ValidationError } from 'express-validation'
+import { validate } from '../common/validate.mw'
+import { ValidationError } from '../errors/ValidationError'
 import { handleRequestError, routeNotFound } from '../common/request-error.mw'
 import { getRequestPath } from '../common/request-caller'
 import { TMSConstants } from '../common/tms.constants'
@@ -26,16 +27,12 @@ const createApp = () => {
   app.use(express.json())
   app.post(
     '/v1/groups',
-    validate(
-      {
-        body: Joi.object({
-          name: Joi.string().max(5).required(),
-          description: Joi.string().required(),
-        }).options({ abortEarly: false }),
-      },
-      {},
-      {},
-    ),
+    validate({
+      body: Joi.object({
+        name: Joi.string().max(5).required(),
+        description: Joi.string().required(),
+      }).options({ abortEarly: false }),
+    }),
     (_req: Request, res: Response) => {
       res.status(201).json({ ok: true })
     },

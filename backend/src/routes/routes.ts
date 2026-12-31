@@ -6,7 +6,7 @@ import { assertionController } from '../controllers/assertion.controller'
 import { groupController } from '../controllers/group.controller'
 import { ssoSearchController } from '../controllers/sso-search.controller'
 import { tenantController } from '../controllers/tenant.controller'
-import { validate } from 'express-validation'
+import { validate } from '../common/validate.mw'
 import validator from '../common/tms.validator'
 import { checkJwt, jwtErrorHandler } from '../common/auth.mw'
 import { handleRequestError, routeNotFound } from '../common/request-error.mw'
@@ -37,7 +37,7 @@ export class Routes {
       .post(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.createTenant, {}, {}),
+        validate(validator.createTenant),
         (req: Request, res: Response) =>
           tenantController.createTenant(req, res),
       )
@@ -46,7 +46,7 @@ export class Routes {
       .post(
         checkJwt({ headlessAccess: true }),
         prepareHeadlessTenantUser,
-        validate(validator.addTenantUser, {}, {}),
+        validate(validator.addTenantUser),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           tenantController.addTenantUser(req, res),
@@ -55,7 +55,7 @@ export class Routes {
       .route(RoutesConstants.REMOVE_TENANT_USER)
       .delete(
         checkJwt({ headlessAccess: true }),
-        validate(validator.removeTenantUser, {}, {}),
+        validate(validator.removeTenantUser),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           tenantController.removeTenantUser(req, res),
@@ -64,7 +64,7 @@ export class Routes {
       .route(RoutesConstants.GET_USER_TENANTS)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getUserTenants, {}, {}),
+        validate(validator.getUserTenants),
         (req: Request, res: Response) =>
           tenantController.getTenantsForUser(req, res),
       )
@@ -72,7 +72,7 @@ export class Routes {
       .route(RoutesConstants.GET_USER_TENANT_REQUESTS)
       .get(
         checkJwt(),
-        validate(validator.getUserTenantRequests, {}, {}),
+        validate(validator.getUserTenantRequests),
         (req: Request, res: Response) =>
           tenantRequestController.getUserTenantRequests(req, res),
       )
@@ -80,17 +80,17 @@ export class Routes {
       .route(RoutesConstants.GET_TENANT_USERS)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getTenantUsers, {}, {}),
+        validate(validator.getTenantUsers),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           tenantController.getUsersForTenant(req, res),
       )
-    //app.route(RoutesConstants.CREATE_TENANT_ROLES).post(checkJwt(),  validate(validator.createTenantRoles,{},{}), checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),(req:Request,res:Response) => tenantController.createRoles(req,res))
+    //app.route(RoutesConstants.CREATE_TENANT_ROLES).post(checkJwt(),  validate(validator.createTenantRoles), checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),(req:Request,res:Response) => tenantController.createRoles(req,res))
     app
       .route(RoutesConstants.ASSIGN_USER_ROLES)
       .post(
         checkJwt(),
-        validate(validator.assignUserRoles, {}, {}),
+        validate(validator.assignUserRoles),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           tenantController.assignUserRoles(req, res),
@@ -104,7 +104,7 @@ export class Routes {
       .route(RoutesConstants.GET_USER_ROLES)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.getUserRoles, {}, {}),
+        validate(validator.getUserRoles),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           tenantController.getUserRoles(req, res),
@@ -113,7 +113,7 @@ export class Routes {
       .route(RoutesConstants.UNASSIGN_USER_ROLES)
       .delete(
         checkJwt(),
-        validate(validator.unassignUserRoles, {}, {}),
+        validate(validator.unassignUserRoles),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           tenantController.unassignUserRoles(req, res),
@@ -122,7 +122,7 @@ export class Routes {
       .route(RoutesConstants.SEARCH_BC_GOV_IDIR_USERS)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.searchBCGOVSSOUsers, {}, {}),
+        validate(validator.searchBCGOVSSOUsers),
         checkTenantAccess(
           [TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN],
           { headlessOnly: true, tenantIdFromQuery: true },
@@ -134,7 +134,7 @@ export class Routes {
       .route(RoutesConstants.SEARCH_BC_GOV_BCEID_USERS)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.searchBCGOVSSOBceidUsers, {}, {}),
+        validate(validator.searchBCGOVSSOBceidUsers),
         checkTenantAccess(
           [TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN],
           { headlessOnly: true, tenantIdFromQuery: true },
@@ -146,7 +146,7 @@ export class Routes {
       .route(RoutesConstants.GET_TENANT)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.getTenant, {}, {}),
+        validate(validator.getTenant),
         checkTenantAccess([]),
         (req: Request, res: Response) => tenantController.getTenant(req, res),
       )
@@ -154,7 +154,7 @@ export class Routes {
       .route(RoutesConstants.GET_ROLES_FOR_SSO_USER)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getRolesForSSOUser, {}, {}),
+        validate(validator.getRolesForSSOUser),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           tenantController.getRolesForSSOUser(req, res),
@@ -163,7 +163,7 @@ export class Routes {
       .route(RoutesConstants.UPDATE_TENANT)
       .put(
         checkJwt(),
-        validate(validator.updateTenant, {}, {}),
+        validate(validator.updateTenant),
         checkTenantAccess([TMSConstants.TENANT_OWNER]),
         (req: Request, res: Response) =>
           tenantController.updateTenant(req, res),
@@ -172,7 +172,7 @@ export class Routes {
       .route(RoutesConstants.CREATE_TENANT_REQUEST)
       .post(
         checkJwt(),
-        validate(validator.createTenantRequest, {}, {}),
+        validate(validator.createTenantRequest),
         (req: Request, res: Response) =>
           tenantRequestController.createTenantRequest(req, res),
       )
@@ -181,7 +181,7 @@ export class Routes {
       .patch(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.updateTenantRequestStatus, {}, {}),
+        validate(validator.updateTenantRequestStatus),
         (req: Request, res: Response) =>
           tenantRequestController.updateTenantRequestStatus(req, res),
       )
@@ -190,7 +190,7 @@ export class Routes {
       .get(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.getTenantRequests, {}, {}),
+        validate(validator.getTenantRequests),
         (req: Request, res: Response) =>
           tenantRequestController.getTenantRequests(req, res),
       )
@@ -199,7 +199,7 @@ export class Routes {
       .route(RoutesConstants.CREATE_GROUP)
       .post(
         checkJwt({ headlessAccess: true }),
-        validate(validator.createGroup, {}, {}),
+        validate(validator.createGroup),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) => groupController.createGroup(req, res),
       )
@@ -207,7 +207,7 @@ export class Routes {
       .route(RoutesConstants.UPDATE_GROUP)
       .put(
         checkJwt({ headlessAccess: true }),
-        validate(validator.updateGroup, {}, {}),
+        validate(validator.updateGroup),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) => groupController.updateGroup(req, res),
       )
@@ -215,7 +215,7 @@ export class Routes {
       .route(RoutesConstants.ADD_GROUP_USER)
       .post(
         checkJwt({ headlessAccess: true }),
-        validate(validator.addGroupUser, {}, {}),
+        validate(validator.addGroupUser),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) => groupController.addGroupUser(req, res),
       )
@@ -223,7 +223,7 @@ export class Routes {
       .route(RoutesConstants.GET_GROUP_USERS)
       .get(
         checkJwt({ serviceAccountAccess: true, serviceAccountOnly: true }),
-        validate(validator.getGroupUsers, {}, {}),
+        validate(validator.getGroupUsers),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           groupController.getGroupUsers(req, res),
@@ -232,7 +232,7 @@ export class Routes {
       .route(RoutesConstants.REMOVE_GROUP_USER)
       .delete(
         checkJwt({ headlessAccess: true }),
-        validate(validator.removeGroupUser, {}, {}),
+        validate(validator.removeGroupUser),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           groupController.removeGroupUser(req, res),
@@ -241,7 +241,7 @@ export class Routes {
       .route(RoutesConstants.GET_GROUP)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.getGroup, {}, {}),
+        validate(validator.getGroup),
         checkTenantAccess([]),
         (req: Request, res: Response) => groupController.getGroup(req, res),
       )
@@ -249,7 +249,7 @@ export class Routes {
       .route(RoutesConstants.GET_TENANT_GROUPS)
       .get(
         checkJwt({ sharedServiceAccess: true, serviceAccountAccess: true }),
-        validate(validator.getTenantGroups, {}, {}),
+        validate(validator.getTenantGroups),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           groupController.getTenantGroups(req, res),
@@ -260,7 +260,7 @@ export class Routes {
       .post(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.createSharedService, {}, {}),
+        validate(validator.createSharedService),
         (req: Request, res: Response) =>
           sharedServiceController.createSharedService(req, res),
       )
@@ -269,7 +269,7 @@ export class Routes {
       .put(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.updateSharedService, {}, {}),
+        validate(validator.updateSharedService),
         (req: Request, res: Response) =>
           sharedServiceController.updateSharedService(req, res),
       )
@@ -278,7 +278,7 @@ export class Routes {
       .patch(
         checkJwt(),
         checkOperationsAdmin,
-        validate(validator.updateSharedServiceStatus, {}, {}),
+        validate(validator.updateSharedServiceStatus),
         (req: Request, res: Response) =>
           sharedServiceController.updateSharedServiceStatus(req, res),
       )
@@ -286,7 +286,7 @@ export class Routes {
       .route(RoutesConstants.ADD_SHARED_SERVICE_ROLES)
       .post(
         checkJwt(),
-        validate(validator.addSharedServiceRoles, {}, {}),
+        validate(validator.addSharedServiceRoles),
         checkOperationsAdmin,
         (req: Request, res: Response) =>
           sharedServiceController.addSharedServiceRoles(req, res),
@@ -295,7 +295,7 @@ export class Routes {
       .route(RoutesConstants.UPDATE_SHARED_SERVICE_ROLE)
       .put(
         checkJwt(),
-        validate(validator.updateSharedServiceRole, {}, {}),
+        validate(validator.updateSharedServiceRole),
         checkOperationsAdmin,
         (req: Request, res: Response) =>
           sharedServiceController.updateSharedServiceRole(req, res),
@@ -309,7 +309,7 @@ export class Routes {
       .route(RoutesConstants.GET_SHARED_SERVICE_ROLES_FOR_GROUP)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getSharedServiceRolesForGroup, {}, {}),
+        validate(validator.getSharedServiceRolesForGroup),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           groupController.getSharedServiceRolesForGroup(req, res),
@@ -318,7 +318,7 @@ export class Routes {
       .route(RoutesConstants.UPDATE_SHARED_SERVICE_ROLES_FOR_GROUP)
       .put(
         checkJwt({ headlessAccess: true }),
-        validate(validator.updateSharedServiceRolesForGroup, {}, {}),
+        validate(validator.updateSharedServiceRolesForGroup),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           groupController.updateSharedServiceRolesForGroup(req, res),
@@ -327,7 +327,7 @@ export class Routes {
       .route(RoutesConstants.ASSOCIATE_SHARED_SERVICE_TO_TENANT)
       .post(
         checkJwt(),
-        validate(validator.associateSharedServiceToTenant, {}, {}),
+        validate(validator.associateSharedServiceToTenant),
         checkTenantAccess([TMSConstants.TENANT_OWNER]),
         (req: Request, res: Response) =>
           sharedServiceController.associateSharedServiceToTenant(req, res),
@@ -336,7 +336,7 @@ export class Routes {
       .route(RoutesConstants.GET_SHARED_SERVICES_FOR_TENANT)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.getSharedServicesForTenant, {}, {}),
+        validate(validator.getSharedServicesForTenant),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           sharedServiceController.getSharedServicesForTenant(req, res),
@@ -345,7 +345,7 @@ export class Routes {
       .route(RoutesConstants.GET_EFFECTIVE_SHARED_SERVICE_ROLES)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getEffectiveSharedServiceRoles, {}, {}),
+        validate(validator.getEffectiveSharedServiceRoles),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           groupController.getEffectiveSharedServiceRoles(req, res),
@@ -354,7 +354,7 @@ export class Routes {
       .route(RoutesConstants.GET_USER_GROUPS_WITH_SHARED_SERVICE_ROLES)
       .get(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.getUserGroupsWithSharedServiceRoles, {}, {}),
+        validate(validator.getUserGroupsWithSharedServiceRoles),
         checkTenantAccess([]),
         (req: Request, res: Response) =>
           groupController.getUserGroupsWithSharedServiceRoles(req, res),
@@ -363,7 +363,7 @@ export class Routes {
       .route(RoutesConstants.GET_TENANT_USER)
       .get(
         checkJwt({ headlessAccess: true }),
-        validate(validator.getTenantUser, {}, {}),
+        validate(validator.getTenantUser),
         checkTenantAccess([TMSConstants.TENANT_OWNER, TMSConstants.USER_ADMIN]),
         (req: Request, res: Response) =>
           tenantController.getTenantUser(req, res),
@@ -378,7 +378,7 @@ export class Routes {
       .route(RoutesConstants.CREATE_ASSERTION)
       .post(
         checkJwt({ sharedServiceAccess: true }),
-        validate(validator.createAssertion, {}, {}),
+        validate(validator.createAssertion),
         (req: Request, res: Response) =>
           assertionController.createAssertion(req, res),
       )

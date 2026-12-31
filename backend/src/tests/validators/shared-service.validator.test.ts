@@ -1,6 +1,7 @@
 import request from 'supertest'
-import express, { type ErrorRequestHandler } from 'express'
-import { validate } from 'express-validation'
+import express from 'express'
+import { handleRequestError } from '../../common/request-error.mw'
+import { validate } from '../../common/validate.mw'
 import validator from '../../common/tms.validator'
 
 function createApp(
@@ -10,21 +11,10 @@ function createApp(
 ) {
   const app = express()
   app.use(express.json())
-  app[method](path, validate(schema, {}, {}), (_req, res) =>
+  app[method](path, validate(schema), (_req, res) =>
     res.status(200).json({ ok: true }),
   )
-  const errorHandler: ErrorRequestHandler = (err, _req, res, next) => {
-    if (
-      err &&
-      typeof err === 'object' &&
-      'name' in err &&
-      (err as { name: string }).name === 'ValidationError'
-    ) {
-      return res.status((err as { statusCode: number }).statusCode).json(err)
-    }
-    next(err)
-  }
-  app.use(errorHandler)
+  app.use(handleRequestError)
   return app
 }
 

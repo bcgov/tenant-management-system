@@ -1,6 +1,6 @@
 import { STATUS_CODES } from 'node:http'
 import { NextFunction, Request, Response } from 'express'
-import { ValidationError } from 'express-validation'
+import { ValidationError } from '../errors/ValidationError'
 import logger from './logger'
 import { sendErrorResponse } from './error.handler'
 import { TMSConstants } from './tms.constants'
@@ -45,7 +45,13 @@ const rejectInvalidRequest = (
     fields: getInvalidFields(error),
     ...getSecurityCaller(req),
   })
-  return res.status(error.statusCode).json(error)
+  return res.status(error.statusCode).json({
+    name: error.name,
+    message: error.message,
+    statusCode: error.statusCode,
+    error: 'Bad Request',
+    details: error.details,
+  })
 }
 
 const rejectUnreadableBody = (
