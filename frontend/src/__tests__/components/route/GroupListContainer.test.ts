@@ -51,17 +51,18 @@ const renderComponent = ({ tenantId = 'tenantIdDefault' } = {}) =>
 describe('GroupListContainer', () => {
   let groupStore: ReturnType<typeof useGroupStore>
   let tenantStore: ReturnType<typeof useTenantStore>
+
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
     setActivePinia(createPinia())
 
-    currentAuthStore = createMockAuthStore({ user: makeUser() })
+    currentAuthStore = createMockAuthStore()
 
     groupStore = useGroupStore()
     groupStore.groups = []
-    groupStore.addGroup = vi.fn()
-    groupStore.addGroupMember = vi.fn()
+    groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
+    groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
 
     tenantStore = useTenantStore()
     tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
@@ -78,9 +79,11 @@ describe('GroupListContainer', () => {
   })
 
   it('throws an error when the tenant is not found', () => {
-    tenantStore.getTenant = vi.fn().mockReturnValue(undefined)
+    tenantStore.tenants = []
 
-    expect(() => renderComponent()).toThrow('Tenant tenantIdDefault not found')
+    expect(() => renderComponent({ tenantId: 'tenantId' })).toThrow(
+      'Tenant tenantId not found',
+    )
   })
 
   describe('create button', () => {
@@ -151,9 +154,7 @@ describe('GroupListContainer', () => {
         screen.getByRole('heading', { name: 'No groups yet' }),
       ).toBeInTheDocument()
       expect(
-        screen.getByText('No groups have been created for this tenant yet.', {
-          exact: false,
-        }),
+        screen.getByText('No groups have been created for this tenant yet.'),
       ).toBeInTheDocument()
     })
 
@@ -211,8 +212,6 @@ describe('GroupListContainer', () => {
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
-      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
-      groupStore.addGroupMember = vi.fn()
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Create a group' }))
@@ -249,7 +248,6 @@ describe('GroupListContainer', () => {
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
-      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Create a group' }))
@@ -472,7 +470,6 @@ describe('GroupListContainer', () => {
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       groupStore.addGroup = vi.fn().mockResolvedValue(group)
-      groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Create a group' }))
@@ -515,7 +512,6 @@ describe('GroupListContainer', () => {
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
-      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
       groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new DomainError('message', 'userMessage'))
@@ -549,7 +545,6 @@ describe('GroupListContainer', () => {
       tenantStore.tenants = [
         makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
-      groupStore.addGroup = vi.fn().mockResolvedValue(makeGroup())
       groupStore.addGroupMember = vi
         .fn()
         .mockRejectedValue(new DomainError('message'))

@@ -65,8 +65,8 @@ describe('GroupMemberContainer', () => {
 
     groupStore = useGroupStore()
     groupStore.groups = [makeGroup({ id: toGroupId('groupIdDefault') })]
-    groupStore.addGroupMember = vi.fn()
-    groupStore.removeGroupMember = vi.fn()
+    groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
+    groupStore.removeGroupMember = vi.fn().mockResolvedValue(undefined)
 
     tenantStore = useTenantStore()
     tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
@@ -202,7 +202,7 @@ describe('GroupMemberContainer', () => {
         'searchFirstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
-      await user.click(screen.getByText('searchFirstName'))
+      await user.click(await screen.findByText('searchFirstName'))
       await user.click(screen.getByRole('button', { name: 'Add member' }))
 
       await waitFor(() => {
