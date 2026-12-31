@@ -43,7 +43,7 @@
   },
   "overrides": {
     "@types/express": "^5.0.6",
-    "glob": "^14.0.3",
+    "glob": "^15.0.0",
     "minimatch": "^11.0.4"
   },
   "depcheck": {
