@@ -95,6 +95,8 @@ describe('GroupRoleContainer.vue', () => {
 
   describe('when the tenant is missing', () => {
     it('reports an error', () => {
+      tenantStore.tenants = []
+
       expect(() => renderComponent({ tenantId: 'tenantId' })).toThrow(
         'Tenant tenantId not found',
       )
@@ -105,11 +107,9 @@ describe('GroupRoleContainer.vue', () => {
     it('tells a non-admin to contact the tenant owner', () => {
       const currentUser = makeUser({ roles: [makeRoleServiceUser()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -127,11 +127,9 @@ describe('GroupRoleContainer.vue', () => {
     it('shows the setup instructions to a tenant owner', () => {
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -151,11 +149,9 @@ describe('GroupRoleContainer.vue', () => {
     it('shows the setup instructions to a user admin', () => {
       const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -176,11 +172,9 @@ describe('GroupRoleContainer.vue', () => {
       const user = userEvent.setup()
       const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       const { router } = renderComponent({ tenantId: 'tenantId' })
 
@@ -299,11 +293,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -319,11 +311,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -336,11 +326,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -359,11 +347,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -382,11 +368,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleServiceUser()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -420,11 +404,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
 
@@ -448,11 +430,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -487,11 +467,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -520,11 +498,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -555,11 +531,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -586,11 +560,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -623,11 +595,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -662,11 +632,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -718,11 +686,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -770,11 +736,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -806,11 +770,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       vi.mocked(groupStore.updateGroupServiceRoles).mockRejectedValue(
         new Error(),
       )
@@ -852,11 +814,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       vi.mocked(groupStore.updateGroupServiceRoles).mockRejectedValueOnce(
         new Error(),
       )
@@ -883,11 +843,9 @@ describe('GroupRoleContainer.vue', () => {
       const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
       currentAuthStore = createMockAuthStore({ user: currentUser })
       groupStore.groupServices = [makeGroupService()]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -931,11 +889,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -964,11 +920,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: true, name: 'Admin' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1006,11 +960,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ groupId: 'groupId', tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1054,11 +1006,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: true, name: 'Admin' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1081,11 +1031,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: true, name: 'Admin' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1107,11 +1055,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: true, name: 'Admin' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1151,11 +1097,9 @@ describe('GroupRoleContainer.vue', () => {
           ],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1185,11 +1129,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: false, name: 'Viewer' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))
@@ -1223,11 +1165,9 @@ describe('GroupRoleContainer.vue', () => {
           roles: [makeGroupServiceRole({ isEnabled: false, name: 'Viewer' })],
         }),
       ]
-      const tenant = makeTenant({
-        id: toTenantId('tenantId'),
-        users: [currentUser],
-      })
-      tenantStore.tenants = [tenant]
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
       renderComponent({ tenantId: 'tenantId' })
       await user.click(screen.getByRole('button', { name: 'Edit' }))

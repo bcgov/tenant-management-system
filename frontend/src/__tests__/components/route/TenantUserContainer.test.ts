@@ -12,8 +12,10 @@ import {
   makeRoleUserAdmin,
   makeSsoUser,
   makeTenant,
+  makeUser,
   makeUserIdir,
 } from '@/__tests__/__factories__'
+import { createMockAuthStore } from '@/__tests__/__helpers__/useAuthStore.mock'
 
 import TenantUserContainer from '@/components/route/TenantUserContainer.vue'
 import { useNotification } from '@/composables/useNotification'
@@ -27,15 +29,15 @@ import { useRoleStore } from '@/stores/useRoleStore'
 import { useTenantStore } from '@/stores/useTenantStore'
 import { useUserSearchStore } from '@/stores/useUserSearchStore'
 import { IDIR_SEARCH_TYPE, ROLES } from '@/utils/constants'
-import { currentUserHasRole } from '@/utils/permissions'
+import { toSsoUserId } from '@/models/ssouser.model'
 
 vi.mock('@/composables/useNotification', () => ({
   useNotification: vi.fn(),
 }))
 
-vi.mock('@/utils/permissions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/utils/permissions')>()),
-  currentUserHasRole: vi.fn(),
+let currentAuthStore = createMockAuthStore()
+vi.mock('@/stores/useAuthStore', () => ({
+  useAuthStore: () => currentAuthStore,
 }))
 
 const renderComponent = (tenantId = 'tenantIdDefault') => {
@@ -70,35 +72,33 @@ describe('TenantUserContainer.vue', () => {
   let roleStore: ReturnType<typeof useRoleStore>
   let tenantStore: ReturnType<typeof useTenantStore>
   let userSearchStore: ReturnType<typeof useUserSearchStore>
+
   let notificationMock: ReturnType<typeof useNotification>
 
   beforeEach(() => {
     vi.clearAllMocks()
     setActivePinia(createPinia())
 
+    currentAuthStore = createMockAuthStore()
+
     groupStore = useGroupStore()
-    roleStore = useRoleStore()
-    tenantStore = useTenantStore()
-    userSearchStore = useUserSearchStore()
-
-    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
-
     groupStore.groups = []
-    roleStore.roles = [makeRoleServiceUser()]
-
+    groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
     groupStore.fetchGroups = vi.fn().mockResolvedValue(undefined)
+
+    roleStore = useRoleStore()
+    roleStore.roles = [makeRoleServiceUser()]
     roleStore.fetchRoles = vi.fn().mockResolvedValue(undefined)
 
+    tenantStore = useTenantStore()
+    tenantStore.tenants = [makeTenant({ id: toTenantId('tenantIdDefault') })]
     tenantStore.addTenantUser = vi.fn().mockResolvedValue(undefined)
     tenantStore.removeTenantUser = vi.fn().mockResolvedValue(undefined)
     tenantStore.removeTenantUserRole = vi.fn().mockResolvedValue(undefined)
     tenantStore.assignTenantUserRoles = vi.fn().mockResolvedValue(undefined)
 
-    groupStore.addGroupMember = vi.fn().mockResolvedValue(undefined)
-
+    userSearchStore = useUserSearchStore()
     userSearchStore.searchUsers = vi.fn().mockResolvedValue([])
-
-    vi.mocked(currentUserHasRole).mockReturnValue(true)
 
     notificationMock = {
       messages: ref([]),
@@ -108,26 +108,25 @@ describe('TenantUserContainer.vue', () => {
       success: vi.fn(),
       warning: vi.fn(),
     }
-
     vi.mocked(useNotification).mockReturnValue(notificationMock)
   })
 
   describe('initialization', () => {
     it('fetches groups and roles on mount', async () => {
-      renderComponent()
+      tenantStore.tenants = [makeTenant({ id: toTenantId('tenantId') })]
+
+      renderComponent('tenantId')
 
       await waitFor(() => {
         expect(groupStore.fetchGroups).toHaveBeenCalledExactlyOnceWith(
-          toTenantId('tenantIdDefault'),
+          toTenantId('tenantId'),
         )
       })
-
       expect(roleStore.fetchRoles).toHaveBeenCalledOnce()
     })
 
     it('does not display tenant users until initialization completes', async () => {
       let resolveGroups!: () => void
-
       groupStore.fetchGroups = vi.fn(
         () =>
           new Promise<void>((resolve) => {
@@ -149,7 +148,7 @@ describe('TenantUserContainer.vue', () => {
     })
 
     it('shows an error when fetching groups fails', async () => {
-      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error('fail'))
+      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -161,7 +160,7 @@ describe('TenantUserContainer.vue', () => {
     })
 
     it('shows an error when fetching roles fails', async () => {
-      roleStore.fetchRoles = vi.fn().mockRejectedValue(new Error('fail'))
+      roleStore.fetchRoles = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -173,8 +172,8 @@ describe('TenantUserContainer.vue', () => {
     })
 
     it('displays content when both fetches fail', async () => {
-      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error('fail'))
-      roleStore.fetchRoles = vi.fn().mockRejectedValue(new Error('fail'))
+      groupStore.fetchGroups = vi.fn().mockRejectedValue(new Error())
+      roleStore.fetchRoles = vi.fn().mockRejectedValue(new Error())
 
       renderComponent()
 
@@ -186,26 +185,25 @@ describe('TenantUserContainer.vue', () => {
     it('throws when the tenant cannot be found', async () => {
       tenantStore.tenants = []
       const errorHandler = vi.fn()
-
       const router = createRouter({
         history: createMemoryHistory(),
         routes: [{ path: '/', component: { template: '<div />' } }],
       })
 
       render(TenantUserContainer, {
-        props: {
-          tenantId: toTenantId('missingTenant'),
-        },
         global: {
-          plugins: [router, vuetify],
           config: { errorHandler },
+          plugins: [router, vuetify],
+        },
+        props: {
+          tenantId: toTenantId('tenantIdMissing'),
         },
       })
 
       await waitFor(() => {
         expect(errorHandler).toHaveBeenCalledWith(
           expect.objectContaining({
-            message: 'Tenant missingTenant not found',
+            message: 'Tenant tenantIdMissing not found',
           }),
           expect.anything(),
           expect.any(String),
@@ -215,27 +213,45 @@ describe('TenantUserContainer.vue', () => {
   })
 
   describe('permissions', () => {
-    it('allows a user admin to add tenant users', async () => {
-      renderComponent()
+    it('allows a tenant owner to add tenant users', async () => {
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+
+      renderComponent('tenantId')
 
       expect(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
+      ).toBeVisible()
+    })
+
+    it('allows a user admin to add tenant users', async () => {
+      const currentUser = makeUser({ roles: [makeRoleUserAdmin()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+
+      renderComponent('tenantId')
+
+      expect(
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       ).toBeVisible()
     })
 
     it('does not allow a non-admin to add tenant users', async () => {
-      vi.mocked(currentUserHasRole).mockReturnValue(false)
+      const currentUser = makeUser({ roles: [makeRoleServiceUser()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      renderComponent()
-
-      await screen.findByRole('heading', { name: 'Tenant users' })
+      renderComponent('tenantId')
 
       expect(
-        screen.queryByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        screen.queryByRole('button', { name: 'Add user to tenant' }),
       ).not.toBeInTheDocument()
     })
   })
@@ -243,13 +259,15 @@ describe('TenantUserContainer.vue', () => {
   describe('user search', () => {
     it('opens and cancels the user search', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
 
       expect(screen.getByText('Add a user to this tenant')).toBeVisible()
@@ -263,76 +281,79 @@ describe('TenantUserContainer.vue', () => {
 
     it('searches users by first name', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
 
       await waitFor(() => {
         expect(userSearchStore.searchUsers).toHaveBeenCalledWith(
           IDIR_SEARCH_TYPE.FIRST_NAME.value,
-          'Jane',
+          'firstName',
         )
       })
     })
 
     it('displays search results', async () => {
       const user = userEvent.setup()
-
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([
         makeUserIdir({
           id: toUserId('userId1'),
           ssoUser: makeSsoUser({
-            firstName: 'Jane',
-            lastName: 'Doe',
-            email: 'jane@example.com',
+            email: 'firstName.lastName@example.com',
+            firstName: 'firstName',
+            lastName: 'lastName',
           }),
         }),
       ])
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
 
-      expect(await screen.findByText('jane@example.com')).toBeVisible()
+      expect(
+        await screen.findByText('firstName.lastName@example.com'),
+      ).toBeVisible()
     })
 
     it('shows an error when user search fails', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      userSearchStore.searchUsers = vi.fn().mockRejectedValue(new Error())
 
-      userSearchStore.searchUsers = vi.fn().mockRejectedValue(new Error('fail'))
-
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
 
@@ -345,38 +366,37 @@ describe('TenantUserContainer.vue', () => {
 
     it('clears search results when the search text changes', async () => {
       const user = userEvent.setup()
-
+      const currentUser = makeUser({ roles: [makeRoleTenantOwner()] })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([
         makeUserIdir({
           ssoUser: makeSsoUser({
-            firstName: 'Jane',
-            lastName: 'Doe',
-            email: 'jane@example.com',
+            email: 'firstName.lastName@example.com',
+            firstName: 'firstName',
+            lastName: 'lastName',
           }),
         }),
       ])
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
-      const searchInput = screen.getByRole('textbox', {
-        name: 'Search text',
-      })
-
-      await user.type(searchInput, 'Jane')
+      const searchInput = screen.getByRole('textbox', { name: 'Search text' })
+      await user.type(searchInput, 'firstName')
       await user.click(screen.getByRole('button', { name: 'Search' }))
-
-      expect(await screen.findByText('jane@example.com')).toBeVisible()
-
-      await user.type(searchInput, ' Smith')
+      expect(
+        await screen.findByText('firstName.lastName@example.com'),
+      ).toBeVisible()
+      await user.type(searchInput, 'different')
 
       await waitFor(() => {
-        expect(screen.queryByText('jane@example.com')).not.toBeInTheDocument()
+        expect(
+          screen.queryByText('firstName.lastName@example.com'),
+        ).not.toBeInTheDocument()
       })
     })
   })
@@ -384,123 +404,116 @@ describe('TenantUserContainer.vue', () => {
   describe('adding users', () => {
     it('adds a selected user to the tenant', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
       tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [],
-        }),
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       const newUser = makeUserIdir({
-        id: toUserId('userId1'),
+        id: toUserId('userId2'),
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName.lastName@example.com',
+          firstName: 'firstName',
+          lastName: 'lastName',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
-
       const row = await screen.findByRole('row', {
-        name: /jane@example.com/i,
+        name: /firstName.lastName@example.com/i,
       })
-
       await user.click(row)
-
       await user.click(
         screen.getByRole('checkbox', {
           name: makeRoleServiceUser().description,
         }),
       )
-
       await user.click(screen.getByRole('button', { name: 'Add user' }))
 
       await waitFor(() => {
         expect(tenantStore.addTenantUser).toHaveBeenCalledWith(
-          toTenantId('tenantIdDefault'),
-          expect.objectContaining({
-            id: toUserId('userId1'),
-          }),
+          toTenantId('tenantId'),
+          expect.objectContaining({ id: toUserId('userId2') }),
         )
       })
-
       expect(notificationMock.success).toHaveBeenCalledWith('User added')
     })
 
     it('adds a selected user to the chosen groups', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
       tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [],
-        }),
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
       ]
       const newUser = makeUserIdir({
-        id: toUserId('userId1'),
+        id: toUserId('userId2'),
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName.lastName@example.com',
+          firstName: 'firstName',
+          lastName: 'lastName',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
       groupStore.groups = [
-        makeGroup({ id: toGroupId('groupId1'), name: 'Group One' }),
-        makeGroup({ id: toGroupId('groupId2'), name: 'Group Two' }),
+        makeGroup({ id: toGroupId('groupId1'), name: 'groupName1' }),
+        makeGroup({ id: toGroupId('groupId2'), name: 'groupName2' }),
       ]
-
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
         await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
-
       await user.click(
-        await screen.findByRole('row', { name: /jane@example.com/i }),
+        await screen.findByRole('row', {
+          name: /firstName.lastName@example.com/i,
+        }),
       )
-
       await user.click(
         screen.getByRole('checkbox', {
           name: makeRoleServiceUser().description,
         }),
       )
-
-      await user.click(screen.getByRole('checkbox', { name: 'Group One' }))
-      await user.click(screen.getByRole('checkbox', { name: 'Group Two' }))
+      await user.click(screen.getByRole('checkbox', { name: 'groupName1' }))
+      await user.click(screen.getByRole('checkbox', { name: 'groupName2' }))
       await user.click(screen.getByRole('button', { name: 'Add user' }))
 
       await waitFor(() => {
         expect(groupStore.addGroupMember).toHaveBeenCalledTimes(2)
       })
       expect(groupStore.addGroupMember).toHaveBeenCalledWith(
-        toTenantId('tenantIdDefault'),
+        toTenantId('tenantId'),
         toGroupId('groupId1'),
-        expect.objectContaining({ id: toUserId('userId1') }),
+        expect.objectContaining({ id: toUserId('userId2') }),
       )
       expect(groupStore.addGroupMember).toHaveBeenCalledWith(
-        toTenantId('tenantIdDefault'),
+        toTenantId('tenantId'),
         toGroupId('groupId2'),
-        expect.objectContaining({ id: toUserId('userId1') }),
+        expect.objectContaining({ id: toUserId('userId2') }),
       )
       expect(notificationMock.success).toHaveBeenCalledWith(
         'User added to groups',
@@ -509,36 +522,42 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when the user already belongs to the tenant', async () => {
       const user = userEvent.setup()
-      const newUser = makeUserIdir({
+      const currentUser = makeUser({
         id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      const newUser = makeUserIdir({
+        id: toUserId('userId2'),
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName.lastName@example.com',
+          firstName: 'firstName',
+          lastName: 'lastName',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
-      tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [],
-        }),
-      ]
       tenantStore.addTenantUser = vi
         .fn()
         .mockRejectedValue(new DuplicateEntityError())
 
-      renderComponent()
+      renderComponent('tenantId')
       await user.click(
         await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
       await user.click(
-        await screen.findByRole('row', { name: /jane@example.com/i }),
+        await screen.findByRole('row', {
+          name: /firstName.lastName@example.com/i,
+        }),
       )
       await user.click(
         screen.getByRole('checkbox', {
@@ -557,35 +576,40 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when adding a user fails', async () => {
       const user = userEvent.setup()
-      const newUser = makeUserIdir({
+      const currentUser = makeUser({
         id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      const newUser = makeUserIdir({
+        id: toUserId('userId2'),
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName.lastName@example.com',
+          firstName: 'firstName',
+          lastName: 'lastName',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
-      tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [],
-        }),
-      ]
       tenantStore.addTenantUser = vi.fn().mockRejectedValue(new Error('fail'))
 
-      renderComponent()
+      renderComponent('tenantId')
       await user.click(
         await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
       await user.click(
-        await screen.findByRole('row', { name: /jane@example.com/i }),
+        await screen.findByRole('row', {
+          name: /firstName.lastName@example.com/i,
+        }),
       )
       await user.click(
         screen.getByRole('checkbox', {
@@ -604,55 +628,51 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when adding the user to groups fails', async () => {
       const user = userEvent.setup()
-      const newUser = makeUserIdir({
+      const currentUser = makeUser({
         id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      tenantStore.tenants = [
+        makeTenant({ id: toTenantId('tenantId'), users: [currentUser] }),
+      ]
+      const newUser = makeUserIdir({
+        id: toUserId('userId2'),
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName.lastName@example.com',
+          firstName: 'firstName',
+          lastName: 'lastName',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
       groupStore.groups = [
-        makeGroup({
-          id: toGroupId('groupId1'),
-          name: 'Group One',
-        }),
+        makeGroup({ id: toGroupId('groupId1'), name: 'groupName1' }),
+        makeGroup({ id: toGroupId('groupId2'), name: 'groupName2' }),
       ]
       userSearchStore.searchUsers = vi.fn().mockResolvedValue([newUser])
       groupStore.addGroupMember = vi.fn().mockRejectedValue(new Error('fail'))
-      tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [],
-        }),
-      ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await user.click(
-        await screen.findByRole('button', {
-          name: 'Add user to tenant',
-        }),
+        await screen.findByRole('button', { name: 'Add user to tenant' }),
       )
-
       await user.type(
         screen.getByRole('textbox', { name: 'Search text' }),
-        'Jane',
+        'firstName',
       )
       await user.click(screen.getByRole('button', { name: 'Search' }))
-
       await user.click(
-        await screen.findByRole('row', { name: /jane@example.com/i }),
+        await screen.findByRole('row', {
+          name: /firstName.lastName@example.com/i,
+        }),
       )
-
       await user.click(
         screen.getByRole('checkbox', {
           name: makeRoleServiceUser().description,
         }),
       )
-
-      await user.click(screen.getByRole('checkbox', { name: 'Group One' }))
-
+      await user.click(screen.getByRole('checkbox', { name: 'groupName1' }))
       await user.click(screen.getByRole('button', { name: 'Add user' }))
 
       await waitFor(() => {
@@ -666,46 +686,48 @@ describe('TenantUserContainer.vue', () => {
   describe('removing users', () => {
     it('removes a user after confirmation', async () => {
       const user = userEvent.setup()
-
-      const tenantUser = makeUserIdir({
+      const currentUser = makeUserIdir({
         id: toUserId('userId1'),
         roles: [makeRoleUserAdmin()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      const removeUser = makeUserIdir({
+        id: toUserId('userId2'),
+        roles: [makeRoleServiceUser()],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName2.lastName2@example.com',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, removeUser],
         }),
       ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
-        screen.getByRole('button', {
-          name: 'Open menu for Jane Doe',
+        await screen.findByRole('button', {
+          name: 'Open menu for firstName2 lastName2',
         }),
       )
-
-      await user.click(screen.getByLabelText('Remove user Jane Doe'))
-
+      await user.click(
+        screen.getByLabelText('Remove user firstName2 lastName2'),
+      )
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('button', { name: 'Remove user' }),
       )
 
       await waitFor(() => {
         expect(tenantStore.removeTenantUser).toHaveBeenCalledExactlyOnceWith(
-          toTenantId('tenantIdDefault'),
-          toUserId('userId1'),
+          toTenantId('tenantId'),
+          toUserId('userId2'),
         )
       })
 
@@ -714,42 +736,43 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when removing a user fails', async () => {
       const user = userEvent.setup()
-
-      const tenantUser = makeUserIdir({
+      const currentUser = makeUserIdir({
         id: toUserId('userId1'),
         roles: [makeRoleUserAdmin()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      const removeUser = makeUserIdir({
+        id: toUserId('userId2'),
+        roles: [makeRoleServiceUser()],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
-          email: 'jane@example.com',
+          email: 'firstName2.lastName2@example.com',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, removeUser],
         }),
       ]
-
       tenantStore.removeTenantUser = vi
         .fn()
         .mockRejectedValue(new Error('fail'))
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
         screen.getByRole('button', {
-          name: 'Open menu for Jane Doe',
+          name: 'Open menu for firstName2 lastName2',
         }),
       )
-
-      await user.click(screen.getByLabelText('Remove user Jane Doe'))
-
+      await user.click(
+        screen.getByLabelText('Remove user firstName2 lastName2'),
+      )
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('button', { name: 'Remove user' }),
       )
@@ -765,33 +788,44 @@ describe('TenantUserContainer.vue', () => {
   describe('changing tenant roles', () => {
     it('removes roles without assigning new ones', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+
       const serviceRole = makeRoleServiceUser()
       const adminRole = makeRoleUserAdmin()
-
       roleStore.roles = [serviceRole, adminRole]
 
       const tenantUser = makeUserIdir({
-        id: toUserId('userId1'),
+        id: toUserId('userId2'),
         roles: [serviceRole, adminRole],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, tenantUser],
         }),
       ]
 
-      renderComponent()
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
       await user.click(
-        screen.getByRole('button', { name: 'Open menu for Jane Doe' }),
+        screen.getByRole('button', {
+          name: 'Open menu for firstName2 lastName2',
+        }),
       )
-      await user.click(screen.getByLabelText('Edit tenant roles for Jane Doe'))
+      await user.click(
+        screen.getByLabelText('Edit tenant roles for firstName2 lastName2'),
+      )
+
       const dialog = await screen.findByRole('dialog')
       await user.click(
         within(dialog).getByRole('checkbox', {
@@ -801,12 +835,13 @@ describe('TenantUserContainer.vue', () => {
       await user.click(
         within(dialog).getByRole('button', { name: 'Save roles' }),
       )
+
       await waitFor(() => {
         expect(
           tenantStore.removeTenantUserRole,
         ).toHaveBeenCalledExactlyOnceWith(
-          toTenantId('tenantIdDefault'),
-          toUserId('userId1'),
+          toTenantId('tenantId'),
+          toUserId('userId2'),
           adminRole.id,
         )
       })
@@ -819,39 +854,46 @@ describe('TenantUserContainer.vue', () => {
 
     it('assigns and removes roles when saved', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+
       const serviceRole = makeRoleServiceUser()
       const adminRole = makeRoleUserAdmin()
       const ownerRole = makeRoleTenantOwner()
-
       roleStore.roles = [serviceRole, adminRole, ownerRole]
 
       const tenantUser = makeUserIdir({
-        id: toUserId('userId1'),
+        id: toUserId('userId2'),
         roles: [serviceRole, adminRole],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, tenantUser],
         }),
       ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
-        screen.getByRole('button', { name: 'Open menu for Jane Doe' }),
+        screen.getByRole('button', {
+          name: 'Open menu for firstName2 lastName2',
+        }),
       )
-      await user.click(screen.getByLabelText('Edit tenant roles for Jane Doe'))
+      await user.click(
+        screen.getByLabelText('Edit tenant roles for firstName2 lastName2'),
+      )
 
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('checkbox', {
           name: `${ROLES.TENANT_OWNER.title} role`,
@@ -868,15 +910,14 @@ describe('TenantUserContainer.vue', () => {
 
       await waitFor(() => {
         expect(tenantStore.assignTenantUserRoles).toHaveBeenCalledWith(
-          expect.objectContaining({ id: toTenantId('tenantIdDefault') }),
-          toUserId('userId1'),
+          expect.objectContaining({ id: toTenantId('tenantId') }),
+          toUserId('userId2'),
           [ownerRole.id],
         )
       })
-
       expect(tenantStore.removeTenantUserRole).toHaveBeenCalledWith(
-        toTenantId('tenantIdDefault'),
-        toUserId('userId1'),
+        toTenantId('tenantId'),
+        toUserId('userId2'),
         adminRole.id,
       )
       expect(notificationMock.success).toHaveBeenCalledWith(
@@ -886,43 +927,44 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when assigning tenant roles fails', async () => {
       const user = userEvent.setup()
+      const currentUser = makeUser({
+        id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
       const serviceRole = makeRoleServiceUser()
       const adminRole = makeRoleUserAdmin()
       const ownerRole = makeRoleTenantOwner()
-
       roleStore.roles = [serviceRole, adminRole, ownerRole]
-
       const tenantUser = makeUserIdir({
-        id: toUserId('userId1'),
+        id: toUserId('userId2'),
         roles: [serviceRole, adminRole],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, tenantUser],
         }),
       ]
+      tenantStore.assignTenantUserRoles = vi.fn().mockRejectedValue(new Error())
 
-      tenantStore.assignTenantUserRoles = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
-
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
-        screen.getByRole('button', { name: 'Open menu for Jane Doe' }),
+        screen.getByRole('button', {
+          name: 'Open menu for firstName2 lastName2',
+        }),
       )
-      await user.click(screen.getByLabelText('Edit tenant roles for Jane Doe'))
-
+      await user.click(
+        screen.getByLabelText('Edit tenant roles for firstName2 lastName2'),
+      )
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('checkbox', {
           name: `${ROLES.TENANT_OWNER.title} role`,
@@ -942,7 +984,6 @@ describe('TenantUserContainer.vue', () => {
           'Failed to update user roles',
         )
       })
-
       expect(tenantStore.assignTenantUserRoles).toHaveBeenCalledOnce()
       expect(tenantStore.removeTenantUserRole).not.toHaveBeenCalled()
       expect(notificationMock.success).not.toHaveBeenCalled()
@@ -952,42 +993,45 @@ describe('TenantUserContainer.vue', () => {
   describe('removing roles', () => {
     it('removes a tenant role after confirmation', async () => {
       const user = userEvent.setup()
-      const role = makeRoleServiceUser()
-
-      const tenantUser = makeUserIdir({
+      const currentUser = makeUser({
         id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      const role = makeRoleServiceUser()
+      const tenantUser = makeUserIdir({
+        id: toUserId('userId2'),
         roles: [role, makeRoleUserAdmin()],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, tenantUser],
         }),
       ]
 
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
-        screen.getByLabelText(`Remove role ${role.description} for Jane Doe`),
+        screen.getByLabelText(
+          `Remove role ${role.description} for firstName2 lastName2`,
+        ),
       )
-
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('button', { name: 'Remove role' }),
       )
 
       await waitFor(() => {
         expect(tenantStore.removeTenantUserRole).toHaveBeenCalledWith(
-          toTenantId('tenantIdDefault'),
-          toUserId('userId1'),
+          toTenantId('tenantId'),
+          toUserId('userId2'),
           role.id,
         )
       })
@@ -995,38 +1039,38 @@ describe('TenantUserContainer.vue', () => {
 
     it('shows an error when removing a tenant role fails', async () => {
       const user = userEvent.setup()
-      const role = makeRoleServiceUser()
-
-      const tenantUser = makeUserIdir({
+      const currentUser = makeUser({
         id: toUserId('userId1'),
+        roles: [makeRoleTenantOwner()],
+        ssoUser: makeSsoUser({ ssoUserId: toSsoUserId('ssoUserId1') }),
+      })
+      currentAuthStore = createMockAuthStore({ user: currentUser })
+      const role = makeRoleServiceUser()
+      const tenantUser = makeUserIdir({
+        id: toUserId('userId2'),
         roles: [role, makeRoleUserAdmin()],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
+          ssoUserId: toSsoUserId('ssoUserId2'),
         }),
       })
-
       tenantStore.tenants = [
         makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
+          id: toTenantId('tenantId'),
+          users: [currentUser, tenantUser],
         }),
       ]
+      tenantStore.removeTenantUserRole = vi.fn().mockRejectedValue(new Error())
 
-      tenantStore.removeTenantUserRole = vi
-        .fn()
-        .mockRejectedValue(new Error('fail'))
-
-      renderComponent()
-
+      renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
-        screen.getByLabelText(`Remove role ${role.description} for Jane Doe`),
+        screen.getByLabelText(
+          `Remove role ${role.description} for firstName2 lastName2`,
+        ),
       )
-
       const dialog = await screen.findByRole('dialog')
-
       await user.click(
         within(dialog).getByRole('button', { name: 'Remove role' }),
       )
@@ -1042,38 +1086,32 @@ describe('TenantUserContainer.vue', () => {
   describe('navigation', () => {
     it('navigates to the selected user details', async () => {
       const user = userEvent.setup()
-
       const tenantUser = makeUserIdir({
         id: toUserId('userId1'),
         roles: [makeRoleUserAdmin()],
         ssoUser: makeSsoUser({
-          firstName: 'Jane',
-          lastName: 'Doe',
+          firstName: 'firstName2',
+          lastName: 'lastName2',
         }),
       })
-
       tenantStore.tenants = [
-        makeTenant({
-          id: toTenantId('tenantIdDefault'),
-          users: [tenantUser],
-        }),
+        makeTenant({ id: toTenantId('tenantId'), users: [tenantUser] }),
       ]
 
-      const { router } = renderComponent()
-
+      const { router } = renderComponent('tenantId')
       await screen.findByRole('heading', { name: 'Tenant users' })
-
       await user.click(
         screen.getByRole('button', {
-          name: 'Open menu for Jane Doe',
+          name: 'Open menu for firstName2 lastName2',
         }),
       )
-
-      await user.click(screen.getByLabelText('View user details for Jane Doe'))
+      await user.click(
+        screen.getByLabelText('View user details for firstName2 lastName2'),
+      )
 
       await waitFor(() => {
         expect(router.currentRoute.value.fullPath).toBe(
-          '/tenants/tenantIdDefault/users/userId1',
+          '/tenants/tenantId/users/userId1',
         )
       })
     })
